@@ -36,32 +36,16 @@ function FrameBody({ children }: { children: React.ReactNode }) {
     }
   }, [state, requireOnboarding, pathname, router]);
 
-  if (loading) {
-    return (
-      <div className="flex min-h-full flex-1 items-center justify-center px-6">
-        <p className="text-muted-foreground">Opening your desk…</p>
-      </div>
-    );
-  }
-
-  if (!state) {
-    return (
-      <div className="mx-auto flex min-h-full max-w-lg flex-1 flex-col justify-center gap-3 px-6">
-        <h1 className="text-3xl">Focus Assistant could not open</h1>
-        <p className="text-muted-foreground">{error ?? "Sign in to continue."}</p>
-      </div>
-    );
-  }
-
-  const showNav = Boolean(state.profile.onboardedAt) && pathname !== "/" && pathname !== "/onboarding";
+  const showNav = Boolean(state?.profile.onboardedAt) && pathname !== "/" && pathname !== "/onboarding";
+  const planLabel = state?.profile.plan === "plus" ? "Plus" : "Free";
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <header className="border-b border-border/80 bg-card/80 backdrop-blur">
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-3">
-          <Link href={state.profile.onboardedAt ? "/home" : "/"} className="flex items-baseline gap-2">
+          <Link href={state?.profile.onboardedAt ? "/home" : "/"} className="flex items-baseline gap-2">
             <span className="font-heading text-xl tracking-tight">Focus Assistant</span>
-            <Badge variant="secondary">{state.profile.plan === "plus" ? "Plus" : "Free"}</Badge>
+            {state ? <Badge variant="secondary">{planLabel}</Badge> : null}
           </Link>
           <div className="flex items-center gap-2">
             <Link href="/privacy" className="inline-flex min-h-9 items-center gap-1 rounded-full px-2 text-sm text-muted-foreground hover:bg-muted">
@@ -92,7 +76,7 @@ function FrameBody({ children }: { children: React.ReactNode }) {
         ) : null}
       </header>
 
-      {state.sources.some((source) => source.sample) ? (
+      {state?.sources.some((source) => source.sample) ? (
         <div className="border-b border-border/70 bg-accent/60">
           <p className="mx-auto max-w-5xl px-4 py-2 text-sm text-accent-foreground">
             Sample data is on. Gmail is not reading a live mailbox yet, so scans use a sample inbox you can correct.
@@ -106,9 +90,18 @@ function FrameBody({ children }: { children: React.ReactNode }) {
         </div>
       ) : null}
 
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-6 pb-24 md:pb-8">{children}</main>
+      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-6 pb-24 md:pb-8">
+        {loading ? <p className="text-muted-foreground">Opening your desk…</p> : null}
+        {!loading && !state ? (
+          <div className="flex flex-col gap-3 py-10">
+            <h1 className="text-3xl">Focus Assistant could not open</h1>
+            <p className="text-muted-foreground">{error ?? "Sign in to continue."}</p>
+          </div>
+        ) : null}
+        {children}
+      </main>
 
-      {state.capabilities.ads && state.profile.onboardedAt ? (
+      {state?.capabilities.ads && state.profile.onboardedAt ? (
         <div className="border-t border-border bg-card">
           <p className="mx-auto max-w-5xl px-4 py-2 text-center text-xs text-muted-foreground">
             Sponsor note · Free stays free with a quiet line like this.{" "}
