@@ -10,7 +10,14 @@ export default function PlansPage() {
 
 function PlansScreen() {
   const { state, busy, run } = useFocus();
-  if (!state) return null;
+  if (!state) {
+    return (
+      <div className="max-w-2xl">
+        <h1 className="text-4xl">Plans</h1>
+        <p className="mt-2 text-muted-foreground">Sign in to compare plans and switch between Free and Plus.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6">

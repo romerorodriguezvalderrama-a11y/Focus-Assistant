@@ -1,4 +1,5 @@
 import { classifyMessages, modelMode } from "./classify";
+import { encryptSecret } from "./crypto";
 import { sql } from "./db";
 import { gmailConfigured, loadInbox } from "./gmail";
 import { clip, newId } from "./http";
@@ -150,10 +151,13 @@ export async function connectSource(viewer: Viewer, kind: SourceKind) {
     if (sources.filter((source) => source.kind === "email").length >= limits.emailSources) {
       throw new Error("This plan allows one Gmail account.");
     }
+    if (gmailConfigured()) {
+      throw new Error("Connect Gmail with Google to authorize mailbox access.");
+    }
     await insertSource(viewer, {
       kind: "email",
       provider: "gmail",
-      accountLabel: gmailConfigured() ? "Gmail" : "Sample Gmail",
+      accountLabel: "Sample Gmail",
       accountEmail: viewer.email || "you@example.com",
       sample: true,
     });
@@ -170,6 +174,45 @@ export async function connectSource(viewer: Viewer, kind: SourceKind) {
       sample: true,
     });
   }
+  if (profile.onboarding_step === "connect" || profile.onboarding_step === "privacy") {
+    await sql("update profiles set onboarding_step = 'questions', updated_at = now() where owner_key = $1", [
+      viewer.ownerKey,
+    ]);
+  }
+}
+
+export async function connectGmailSource(
+  viewer: Viewer,
+  tokens: {
+    accountEmail: string;
+    accessToken: string;
+    refreshToken: string | null;
+    expiresAt: Date | null;
+  },
+) {
+  const profile = await ensureProfile(viewer);
+  if (!profile.privacy_ack_at) throw new Error("Review the privacy note before connecting a source.");
+  const plan = planOf(profile.plan);
+  const limits = PLAN_LIMITS[plan];
+  const sources = await listSources(viewer.ownerKey);
+  if (sources.filter((source) => source.kind === "email").length >= limits.emailSources) {
+    throw new Error("This plan allows one Gmail account.");
+  }
+  await sql(
+    `insert into sources (
+      id, owner_key, kind, provider, account_label, account_email, sample,
+      encrypted_access_token, encrypted_refresh_token, token_expires_at
+    ) values ($1,$2,'email','gmail',$3,$4,false,$5,$6,$7)`,
+    [
+      newId(),
+      viewer.ownerKey,
+      "Gmail",
+      tokens.accountEmail || viewer.email || "you@example.com",
+      await encryptSecret(tokens.accessToken),
+      tokens.refreshToken ? await encryptSecret(tokens.refreshToken) : null,
+      tokens.expiresAt?.toISOString() ?? null,
+    ],
+  );
   if (profile.onboarding_step === "connect" || profile.onboarding_step === "privacy") {
     await sql("update profiles set onboarding_step = 'questions', updated_at = now() where owner_key = $1", [
       viewer.ownerKey,

@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect } from "react";
 import { Inbox, MessageCircle, ScanSearch, Settings, Shield } from "lucide-react";
 import { FocusProvider, useFocus } from "./provider";
+import { authNotice, SignInPanel } from "./sign-in";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -24,10 +25,12 @@ export function AppFrame({ children }: { children: React.ReactNode }) {
 }
 
 function FrameBody({ children }: { children: React.ReactNode }) {
-  const { state, loading, error } = useFocus();
+  const { auth, state, loading, error } = useFocus();
   const pathname = usePathname();
   const router = useRouter();
   const requireOnboarding = !["/", "/onboarding", "/plans", "/privacy"].includes(pathname);
+  const publicPage = pathname === "/privacy";
+  const needsSignIn = Boolean(auth && !auth.canUseApp);
 
   useEffect(() => {
     if (!state || !requireOnboarding) return;
@@ -57,6 +60,18 @@ function FrameBody({ children }: { children: React.ReactNode }) {
                 Plans
               </Button>
             </Link>
+            {auth?.signedIn && !auth.simulated ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={async () => {
+                  await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
+                  window.location.reload();
+                }}
+              >
+                Sign out
+              </Button>
+            ) : null}
           </div>
         </div>
         {showNav ? (
@@ -92,13 +107,18 @@ function FrameBody({ children }: { children: React.ReactNode }) {
 
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-6 pb-24 md:pb-8">
         {loading ? <p className="text-muted-foreground">Opening your desk…</p> : null}
-        {!loading && !state ? (
+        {!loading && needsSignIn && !publicPage && auth ? (
+          <Suspense fallback={<SignInPanel auth={auth} />}>
+            <SignedOutPanel auth={auth} />
+          </Suspense>
+        ) : null}
+        {!loading && !needsSignIn && !state ? (
           <div className="flex flex-col gap-3 py-10">
             <h1 className="text-3xl">Focus Assistant could not open</h1>
-            <p className="text-muted-foreground">{error ?? "Sign in to continue."}</p>
+            <p className="text-muted-foreground">{error ?? "Reload the page and try again."}</p>
           </div>
         ) : null}
-        {children}
+        {needsSignIn && !publicPage ? null : children}
       </main>
 
       {state?.capabilities.ads && state.profile.onboardedAt ? (
@@ -135,4 +155,9 @@ function FrameBody({ children }: { children: React.ReactNode }) {
       ) : null}
     </div>
   );
+}
+
+function SignedOutPanel({ auth }: { auth: NonNullable<ReturnType<typeof useFocus>["auth"]> }) {
+  const params = useSearchParams();
+  return <SignInPanel auth={auth} notice={authNotice(params.get("auth"))} />;
 }

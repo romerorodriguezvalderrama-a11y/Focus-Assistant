@@ -6,7 +6,8 @@
     "dev": "next dev -H 127.0.0.1 -p 43127",
     "build": "next build && node scripts/migrate.mjs",
     "start": "next start -H 127.0.0.1 -p 43127",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

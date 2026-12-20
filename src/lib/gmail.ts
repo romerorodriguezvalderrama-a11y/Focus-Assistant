@@ -1,12 +1,11 @@
-import { decryptSecret } from "./crypto";
+import { decryptSecret, encryptSecret } from "./crypto";
 import { sql } from "./db";
+import { googleOAuthConfigured } from "./env";
+import { refreshGoogleAccessToken } from "./google-oauth";
 import { sampleEmail, sampleGoogleAccount, type InboxMessage } from "./sample-inbox";
 
 export function gmailConfigured(): boolean {
-  return (
-    (process.env.GOOGLE_CLIENT_ID?.trim() ?? "") !== "" &&
-    (process.env.GOOGLE_CLIENT_SECRET?.trim() ?? "") !== ""
-  );
+  return googleOAuthConfigured();
 }
 
 export async function loadInbox(ownerKey: string, sourceId: string, kind: "email" | "google_account"): Promise<{
@@ -16,9 +15,12 @@ export async function loadInbox(ownerKey: string, sourceId: string, kind: "email
   const rows = await sql<{
     sample: boolean;
     encrypted_access_token: string | null;
+    encrypted_refresh_token: string | null;
+    token_expires_at: string | Date | null;
     kind: string;
   }>(
-    "select sample, encrypted_access_token, kind from sources where id = $1 and owner_key = $2 and status = 'connected'",
+    `select sample, encrypted_access_token, encrypted_refresh_token, token_expires_at, kind
+     from sources where id = $1 and owner_key = $2 and status = 'connected'`,
     [sourceId, ownerKey],
   );
   const source = rows[0];
@@ -30,7 +32,10 @@ export async function loadInbox(ownerKey: string, sourceId: string, kind: "email
     };
   }
 
-  const token = await decryptSecret(source.encrypted_access_token);
+  const token = await currentAccessToken(sourceId, ownerKey, source);
+  if (!token) {
+    return { messages: sampleEmail(), sample: true };
+  }
   const list = await fetch(
     "https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=15&q=in:inbox",
     {
@@ -74,6 +79,37 @@ export async function loadInbox(ownerKey: string, sourceId: string, kind: "email
     });
   }
   return { messages, sample: false };
+}
+
+async function currentAccessToken(
+  sourceId: string,
+  ownerKey: string,
+  source: {
+    encrypted_access_token: string | null;
+    encrypted_refresh_token: string | null;
+    token_expires_at: string | Date | null;
+  },
+): Promise<string | null> {
+  const expiresAt = source.token_expires_at ? new Date(source.token_expires_at).getTime() : 0;
+  const stillValid = source.encrypted_access_token && (!expiresAt || expiresAt - 60_000 > Date.now());
+  if (stillValid && source.encrypted_access_token) {
+    return decryptSecret(source.encrypted_access_token);
+  }
+  if (!source.encrypted_refresh_token) {
+    return source.encrypted_access_token ? decryptSecret(source.encrypted_access_token) : null;
+  }
+  try {
+    const refreshed = await refreshGoogleAccessToken(await decryptSecret(source.encrypted_refresh_token));
+    await sql(
+      `update sources
+       set encrypted_access_token = $3, token_expires_at = $4
+       where id = $1 and owner_key = $2`,
+      [sourceId, ownerKey, await encryptSecret(refreshed.accessToken), refreshed.expiresAt?.toISOString() ?? null],
+    );
+    return refreshed.accessToken;
+  } catch {
+    return source.encrypted_access_token ? decryptSecret(source.encrypted_access_token) : null;
+  }
 }
 
 function header(headers: { name: string; value: string }[], name: string): string {

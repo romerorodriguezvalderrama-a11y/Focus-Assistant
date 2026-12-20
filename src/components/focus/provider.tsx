@@ -2,9 +2,11 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/client";
+import type { AuthStatus } from "@/lib/auth-status";
 import type { AppState } from "@/lib/types";
 
 type FocusContextValue = {
+  auth: AuthStatus | null;
   state: AppState | null;
   loading: boolean;
   busy: boolean;
@@ -16,6 +18,7 @@ type FocusContextValue = {
 const FocusContext = createContext<FocusContextValue | null>(null);
 
 export function FocusProvider({ children }: { children: React.ReactNode }) {
+  const [auth, setAuth] = useState<AuthStatus | null>(null);
   const [state, setState] = useState<AppState | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -23,6 +26,13 @@ export function FocusProvider({ children }: { children: React.ReactNode }) {
 
   const refresh = useCallback(async () => {
     try {
+      const nextAuth = await api<AuthStatus>("/api/auth/status");
+      setAuth(nextAuth);
+      if (!nextAuth.canUseApp) {
+        setState(null);
+        setError(null);
+        return;
+      }
       const next = await api<AppState>("/api/state");
       setState(next);
       setError(null);
@@ -35,8 +45,16 @@ export function FocusProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
-    void api<AppState>("/api/state")
-      .then((next) => {
+    void api<AuthStatus>("/api/auth/status")
+      .then(async (nextAuth) => {
+        if (cancelled) return;
+        setAuth(nextAuth);
+        if (!nextAuth.canUseApp) {
+          setState(null);
+          setError(null);
+          return;
+        }
+        const next = await api<AppState>("/api/state");
         if (!cancelled) {
           setState(next);
           setError(null);
@@ -87,8 +105,8 @@ export function FocusProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ state, loading, busy, error, refresh, run }),
-    [state, loading, busy, error, refresh, run],
+    () => ({ auth, state, loading, busy, error, refresh, run }),
+    [auth, state, loading, busy, error, refresh, run],
   );
 
   return <FocusContext.Provider value={value}>{children}</FocusContext.Provider>;

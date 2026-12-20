@@ -54,9 +54,15 @@ function SettingsScreen() {
         </ul>
         <div className="mt-4 flex flex-wrap gap-2">
           {state.sources.every((source) => source.kind !== "email") ? (
-            <Button disabled={busy} onClick={() => run("/api/sources", { kind: "email" })}>
-              Connect Gmail
-            </Button>
+            state.capabilities.gmailLive ? (
+              <a href="/api/auth/google?intent=gmail&returnTo=/settings">
+                <Button disabled={busy}>Connect Gmail</Button>
+              </a>
+            ) : (
+              <Button disabled={busy} onClick={() => run("/api/sources", { kind: "email" })}>
+                Connect Gmail
+              </Button>
+            )
           ) : null}
           {state.capabilities.googleLimit > 0 && state.sources.every((source) => source.kind !== "google_account") ? (
             <Button variant="outline" disabled={busy} onClick={() => run("/api/sources", { kind: "google_account" })}>

@@ -14,7 +14,7 @@ This first version is a working product slice for **Free** and **Plus**. Premium
 - A light sponsor note on Free only
 - Settings to review privacy, disconnect Gmail, and delete stored data
 
-Sample mail is used until Gmail is configured. The interface labels that mail as sample data.
+Until Google OAuth is configured, local development uses a built-in viewer and sample mail. The interface labels that mail as sample data.
 
 ## Plans in this version
 
@@ -37,17 +37,75 @@ npm run dev
 
 The dev server listens on [http://127.0.0.1:43127](http://127.0.0.1:43127).
 
-Local data is stored in `.pglite/`. Delete that folder if you want a fresh start.
+Local data is stored in `.pglite/` when `DATABASE_URL` is unset. Delete that folder if you want a fresh start.
+
+Local development does not need Google sign-in. The app opens as a local viewer so you can try onboarding, sample scans, and corrections immediately.
+
+To try Google sign-in locally, copy `.env.example` to `.env.local`, fill in the Google values, and add this redirect URI in Google Cloud Console:
+
+```text
+http://127.0.0.1:43127/api/auth/google/callback
+```
+
+## Deploy on Vercel
+
+You can deploy first, copy the live URL, and then add credentials.
+
+1. Import this repository into Vercel.
+2. Attach a hosted Postgres database (Neon, Supabase, or Vercel Postgres).
+3. Deploy. The first deploy succeeds even before environment variables are added. The live site shows a setup screen instead of a sign-in error.
+4. Copy the live URL, which looks like `https://<your-app>.vercel.app`.
+5. Add the environment variables below, then redeploy if Vercel asks you to.
+6. Create a Google OAuth client and paste the callback URI from the next section.
+
+### Environment variables to add in Vercel
+
+Add these in **Project → Settings → Environment Variables** for Production (and Preview, if you use preview URLs):
+
+| Name | Required | What to paste |
+| --- | --- | --- |
+| `DATABASE_URL` | Yes | Pooled Postgres URL from Neon, Supabase, or Vercel Postgres |
+| `GOOGLE_CLIENT_ID` | Yes, for real users | Google OAuth client ID |
+| `GOOGLE_CLIENT_SECRET` | Yes, for real users | Google OAuth client secret |
+| `AUTH_SECRET` | Recommended | Long random string, for example from `openssl rand -base64 32` |
+| `APP_URL` | Recommended | `https://<your-app>.vercel.app` with no trailing slash |
+| `DATABASE_URL_UNPOOLED` | Optional | Direct/unpooled Postgres URL, used for migrations when the host provides one |
+| `OPENAI_API_KEY` | Optional | Live classification and chat |
+| `ANTHROPIC_API_KEY` | Optional | Live classification and chat, if you are not using OpenAI |
+
+Vercel Postgres and Neon often also create `POSTGRES_URL` and `POSTGRES_URL_NON_POOLING`. The app accepts those names if `DATABASE_URL` is missing.
+
+Use the **pooled** URL for `DATABASE_URL`. Hosted providers should include SSL, usually `sslmode=require`. The app turns SSL on for remote databases even if that parameter is missing.
+
+### Google OAuth callback URI
+
+In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), create an OAuth client of type **Web application**.
+
+Authorized JavaScript origins:
+
+```text
+https://<your-app>.vercel.app
+```
+
+Authorized redirect URI — paste this exact path:
+
+```text
+https://<your-app>.vercel.app/api/auth/google/callback
+```
+
+Also enable the **Gmail API** for the same Google Cloud project. On the OAuth consent screen, add your Google account as a test user while the app is in Testing.
+
+After the variables are saved, open the live URL and choose **Continue with Google**. Sign-in asks only for name and email. **Connect Gmail** later asks for read-only mailbox access.
+
+If you use a custom domain, replace `<your-app>.vercel.app` with that domain in `APP_URL`, the JavaScript origin, and the redirect URI.
 
 ## Optional credentials
 
-The app runs without these. Add them when you want live model classification or a later Gmail connection:
-
-- `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` — reserved for Gmail OAuth. Until a live mailbox handshake is finished, **Connect Gmail** attaches a sample inbox.
+- `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` — Google sign-in and Gmail OAuth. Until both are set on Vercel, the site shows setup instructions. Locally, **Connect Gmail** attaches a sample inbox.
 - `OPENAI_API_KEY` or `ANTHROPIC_API_KEY` — classification and chat. Until one is set, a local classifier and preference parser run instead.
 
 OAuth tokens are encrypted before they are stored. The app never asks for or stores a mail password.
 
 ## Stack
 
-Next.js App Router, TypeScript, Tailwind, shadcn/ui, and Postgres (PGlite when `DATABASE_URL` is unset).
+Next.js App Router, TypeScript, Tailwind, shadcn/ui, signed Google session cookies, and Postgres (PGlite locally when `DATABASE_URL` is unset).
