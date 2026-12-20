@@ -1,5 +1,6 @@
 "use client";
 
+import { LogCheckPanel } from "@/components/focus/log-check-panel";
 import { LogList } from "@/components/focus/log-list";
 import { useFocus } from "@/components/focus/provider";
 
@@ -19,6 +20,7 @@ function LogScreen() {
           scan uses the new preference.
         </p>
       </div>
+      <LogCheckPanel />
       <LogList />
     </div>
   );

@@ -2,14 +2,16 @@
 
 Focus Assistant is a conversational email triage app. You connect Gmail, say what matters, run a scan when you want one, and correct anything the assistant got wrong. Corrections update your preferences so the next scan improves.
 
-This first version is a working product slice for **Free** and **Plus**. Premium and Super appear on the Plans page and are not available yet.
+This version includes **Free**, **Plus**, **Premium**, and **Super**. Plan switches in the preview are not charged.
 
 ## What it does
 
 - First-run privacy notice, then onboarding: connect Gmail, a few questions, a sample scan, and how to correct results
 - On-demand scan that labels each message high, medium, or low, with a reason
 - Log with filters and one-tap corrections: **This was actually important**, **Always mute this sender**, and **Always mute this topic**
-- Chat that saves preferences in plain language
+- On-demand **Check logs** so you can ask Hermes to look for a sender, topic, keyword, or recently filtered mail
+- One-click **Watch for this automatically from now on** after a log check
+- Chat that saves preferences in plain language, and can also run a log check
 - Usage limits, log retention, quiet hours, and digests that differ by plan
 - A light sponsor note on Free only
 - Settings to review privacy, disconnect Gmail, and delete stored data
@@ -18,13 +20,14 @@ Until Google OAuth is configured, local development uses a built-in viewer and s
 
 ## Plans in this version
 
-| | Free | Plus |
-| --- | --- | --- |
-| Sources | 1 Gmail account | 1 email + 1 Google account |
-| Scans | 2 per day | 12 per day, Monday–Friday |
-| Chat | 15 messages per day | 60 messages per day |
-| Log | Clears every day | Work week; cleared Saturday; no scans on Sunday |
-| Ads | Light sponsor note | None |
+| | Free | Plus | Premium | Super |
+| --- | --- | --- | --- | --- |
+| Sources | 1 Gmail account | 1 email + 1 Google account | Email + Google account | Multiple accounts |
+| Scans | 2 per day | 12 per day, Monday–Friday | 48 per day | 96 per day |
+| Chat | 15 messages per day | 60 messages per day | 200 messages per day | 400 messages per day |
+| Log checks | 3 per day | 15 per day | Unlimited | Unlimited |
+| Log | Clears every day | Work week; cleared Saturday; no scans on Sunday | Current month | About 6 months |
+| Ads | Light sponsor note | None | None | None |
 
 The full Free / Plus / Premium / Super comparison lives on the Plans page.
 

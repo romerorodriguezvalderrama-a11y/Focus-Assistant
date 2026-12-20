@@ -40,7 +40,14 @@ function FrameBody({ children }: { children: React.ReactNode }) {
   }, [state, requireOnboarding, pathname, router]);
 
   const showNav = Boolean(state?.profile.onboardedAt) && pathname !== "/" && pathname !== "/onboarding";
-  const planLabel = state?.profile.plan === "plus" ? "Plus" : "Free";
+  const planLabel =
+    state?.profile.plan === "super"
+      ? "Super"
+      : state?.profile.plan === "premium"
+        ? "Premium"
+        : state?.profile.plan === "plus"
+          ? "Plus"
+          : "Free";
 
   return (
     <div className="flex min-h-full flex-1 flex-col">

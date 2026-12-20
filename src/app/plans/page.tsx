@@ -14,7 +14,7 @@ function PlansScreen() {
     return (
       <div className="max-w-2xl">
         <h1 className="text-4xl">Plans</h1>
-        <p className="mt-2 text-muted-foreground">Sign in to compare plans and switch between Free and Plus.</p>
+        <p className="mt-2 text-muted-foreground">Sign in to compare plans and switch tiers.</p>
       </div>
     );
   }
@@ -24,8 +24,8 @@ function PlansScreen() {
       <div className="max-w-2xl">
         <h1 className="text-4xl">Plans</h1>
         <p className="mt-2 text-muted-foreground">
-          This version includes Free and Plus. Premium and Super are shown so the path is clear, and they stay closed
-          until those tiers ship. Plan switches in this preview are not charged.
+          Free and Plus have daily on-demand log-check caps. Premium and Super include unlimited log checks. Plan
+          switches in this preview are not charged.
         </p>
       </div>
 
@@ -33,7 +33,7 @@ function PlansScreen() {
         <PlanCard
           name="Free"
           price="$0"
-          detail="1–2 scans a day, Gmail only, daily log."
+          detail="1–2 scans a day, Gmail only, daily log, 3 log checks a day."
           current={state.profile.plan === "free"}
           action={
             state.profile.plan === "free" ? null : (
@@ -46,7 +46,7 @@ function PlansScreen() {
         <PlanCard
           name="Plus"
           price="$7–9/mo"
-          detail="1 email + 1 Google account, cusp limits, work-week log."
+          detail="1 email + 1 Google account, cusp limits, work-week log, 15 log checks a day."
           current={state.profile.plan === "plus"}
           action={
             state.profile.plan === "plus" ? null : (
@@ -56,8 +56,32 @@ function PlansScreen() {
             )
           }
         />
-        <PlanCard name="Premium" price="$14–18/mo" detail="Coming later. Automatic scans and enhanced security." current={false} />
-        <PlanCard name="Super" price="$25–30/mo" detail="Coming later. Highest security, longer history, faster scans." current={false} />
+        <PlanCard
+          name="Premium"
+          price="$14–18/mo"
+          detail="Unlimited on-demand log checks, automatic scans, and a monthly log."
+          current={state.profile.plan === "premium"}
+          action={
+            state.profile.plan === "premium" ? null : (
+              <Button disabled={busy} onClick={() => run("/api/plan", { plan: "premium" })}>
+                Switch to Premium
+              </Button>
+            )
+          }
+        />
+        <PlanCard
+          name="Super"
+          price="$25–30/mo"
+          detail="Unlimited on-demand log checks, longer history, and faster scans."
+          current={state.profile.plan === "super"}
+          action={
+            state.profile.plan === "super" ? null : (
+              <Button disabled={busy} onClick={() => run("/api/plan", { plan: "super" })}>
+                Switch to Super
+              </Button>
+            )
+          }
+        />
       </div>
 
       <div className="hidden overflow-x-auto rounded-3xl bg-card ring-1 ring-foreground/10 md:block">

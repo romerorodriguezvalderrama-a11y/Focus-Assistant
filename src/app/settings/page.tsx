@@ -136,21 +136,33 @@ function SettingsScreen() {
       <section className="rounded-3xl bg-card p-5 ring-1 ring-foreground/10">
         <h2 className="text-2xl">Plan</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          You are on {profile.plan === "plus" ? "Plus" : "Free"}. This preview switches plans without a charge.
+          You are on {profile.plan === "super" ? "Super" : profile.plan === "premium" ? "Premium" : profile.plan === "plus" ? "Plus" : "Free"}.
+          This preview switches plans without a charge. {state.capabilities.logCheckLabel}.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           <Link href="/plans">
             <Button variant="outline">Compare plans</Button>
           </Link>
-          {profile.plan === "free" ? (
+          {profile.plan !== "plus" ? (
             <Button disabled={busy} onClick={() => run("/api/plan", { plan: "plus" })}>
               Switch to Plus
             </Button>
-          ) : (
+          ) : null}
+          {profile.plan !== "premium" ? (
+            <Button variant="outline" disabled={busy} onClick={() => run("/api/plan", { plan: "premium" })}>
+              Switch to Premium
+            </Button>
+          ) : null}
+          {profile.plan !== "super" ? (
+            <Button variant="outline" disabled={busy} onClick={() => run("/api/plan", { plan: "super" })}>
+              Switch to Super
+            </Button>
+          ) : null}
+          {profile.plan !== "free" ? (
             <Button variant="outline" disabled={busy} onClick={() => run("/api/plan", { plan: "free" })}>
               Return to Free
             </Button>
-          )}
+          ) : null}
         </div>
       </section>
 

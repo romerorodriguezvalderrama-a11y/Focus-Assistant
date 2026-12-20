@@ -36,9 +36,13 @@ function HomeScreen() {
         </p>
       ) : null}
 
-      <section className="grid gap-3 sm:grid-cols-3">
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Meter label="Scans left today" value={`${state.usage.scansRemaining} / ${state.usage.scansLimit}`} />
         <Meter label="Chat left today" value={`${state.usage.chatsRemaining} / ${state.usage.chatsLimit}`} />
+        <Meter
+          label="Log checks left today"
+          value={state.usage.logChecksUnlimited ? "Unlimited" : `${state.usage.logChecksRemaining} / ${state.usage.logChecksLimit}`}
+        />
         <Meter label="Sources" value={`${state.sources.length} connected`} />
       </section>
 

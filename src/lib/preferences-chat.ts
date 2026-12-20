@@ -8,7 +8,7 @@ export type ChatTurn = {
   preferences: PreferenceDraft[];
 };
 
-export async function interpretChat(message: string, plan: "free" | "plus"): Promise<ChatTurn> {
+export async function interpretChat(message: string, plan: "free" | "plus" | "premium" | "super"): Promise<ChatTurn> {
   const local = interpretLocal(message, plan);
   const mode = modelMode();
   if (mode === "local") return local;
@@ -21,7 +21,7 @@ export async function interpretChat(message: string, plan: "free" | "plus"): Pro
   return local;
 }
 
-export function interpretLocal(message: string, plan: "free" | "plus"): ChatTurn {
+export function interpretLocal(message: string, plan: "free" | "plus" | "premium" | "super"): ChatTurn {
   const text = message.trim();
   const lower = text.toLowerCase();
   const preferences: PreferenceDraft[] = [];

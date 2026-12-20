@@ -48,10 +48,20 @@ export function inQuietHours(now: Date, timeZone: string, start: string, end: st
 }
 
 /** Free keeps today. Plus keeps Monday–Friday of the current work week, and clears Saturday and Sunday. */
-export function retentionStart(plan: "free" | "plus", now: Date, timeZone: string): Date | "cleared" {
+export function retentionStart(
+  plan: "free" | "plus" | "premium" | "super",
+  now: Date,
+  timeZone: string,
+): Date | "cleared" {
   const parts = zonedParts(now, timeZone);
   if (plan === "free") {
     return startOfZonedDay(parts.day, timeZone);
+  }
+  if (plan === "premium") {
+    return startOfZonedDay(`${parts.day.slice(0, 8)}01`, timeZone);
+  }
+  if (plan === "super") {
+    return startOfZonedDay(shiftDay(parts.day, -180), timeZone);
   }
   if (parts.weekday === 0 || parts.weekday === 6) return "cleared";
   const mondayOffset = parts.weekday - 1;
