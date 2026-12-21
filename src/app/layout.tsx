@@ -19,8 +19,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Focus Assistant",
-  description: "Scan Gmail when you ask, see what matters, and correct anything that was filed wrong.",
+  title: "Hermes Help",
+  description: "Hermes Help brings winged speed to what matters and sends the noise straight to Tartarus.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

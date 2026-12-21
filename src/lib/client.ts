@@ -3,6 +3,7 @@ import type { AppState } from "./types";
 export async function api<T = AppState>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, {
     ...init,
+    credentials: "same-origin",
     headers: {
       "content-type": "application/json",
       ...(init?.headers ?? {}),

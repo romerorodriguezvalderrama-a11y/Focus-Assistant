@@ -32,13 +32,17 @@ function HomeScreen() {
 
       {state.gate.inQuietHours ? (
         <p className="rounded-2xl bg-card px-4 py-3 text-sm ring-1 ring-foreground/10">
-          Quiet hours are on. The digest stays quiet until {state.profile.quietEnd}. You can still scan and correct the log.
+          Quiet hours are on. The digest stays quiet until {state.profile.quietEnd}. You can still scan and correct Tartarus.
         </p>
       ) : null}
 
-      <section className="grid gap-3 sm:grid-cols-3">
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Meter label="Scans left today" value={`${state.usage.scansRemaining} / ${state.usage.scansLimit}`} />
         <Meter label="Chat left today" value={`${state.usage.chatsRemaining} / ${state.usage.chatsLimit}`} />
+        <Meter
+          label={state.usage.logChecksUnlimited ? "Tartarus checks" : "Tartarus checks left this week"}
+          value={state.usage.logChecksUnlimited ? "Unlimited" : `${state.usage.logChecksRemaining} / ${state.usage.logChecksLimit}`}
+        />
         <Meter label="Sources" value={`${state.sources.length} connected`} />
       </section>
 
@@ -56,11 +60,11 @@ function HomeScreen() {
         <div className="flex items-center justify-between">
           <h2 className="text-2xl">Worth a look</h2>
           <Link href="/log" className="text-sm underline underline-offset-2">
-            Open the log
+            Open Tartarus
           </Link>
         </div>
         {high.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No high-priority items in the current log.</p>
+          <p className="text-sm text-muted-foreground">No high-priority items in the current Tartarus.</p>
         ) : (
           <ul className="grid gap-3">
             {high.map((item) => (

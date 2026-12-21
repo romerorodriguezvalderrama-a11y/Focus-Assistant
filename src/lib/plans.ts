@@ -6,10 +6,12 @@ export type PlanLimits = {
   price: string;
   scansPerDay: number;
   chatsPerDay: number;
+  logChecksLimit: number | null;
+  logCheckWindow: "day" | "week" | "unlimited";
   emailSources: number;
   googleSources: number;
   ads: boolean;
-  retention: "daily" | "workweek";
+  retention: "daily" | "workweek" | "monthly" | "halfyear";
   scansWeekdaysOnly: boolean;
   quietHoursEditable: boolean;
   digest: string;
@@ -22,6 +24,8 @@ export const PLAN_LIMITS: Record<PlanId, PlanLimits> = {
     price: "$0",
     scansPerDay: 2,
     chatsPerDay: 15,
+    logChecksLimit: 5,
+    logCheckWindow: "week",
     emailSources: 1,
     googleSources: 0,
     ads: true,
@@ -36,6 +40,8 @@ export const PLAN_LIMITS: Record<PlanId, PlanLimits> = {
     price: "$7–9/mo",
     scansPerDay: 12,
     chatsPerDay: 60,
+    logChecksLimit: 20,
+    logCheckWindow: "week",
     emailSources: 1,
     googleSources: 1,
     ads: false,
@@ -43,6 +49,38 @@ export const PLAN_LIMITS: Record<PlanId, PlanLimits> = {
     scansWeekdaysOnly: true,
     quietHoursEditable: true,
     digest: "Morning and end-of-day summaries on weekdays",
+  },
+  premium: {
+    id: "premium",
+    name: "Premium",
+    price: "$14–18/mo",
+    scansPerDay: 48,
+    chatsPerDay: 200,
+    logChecksLimit: null,
+    logCheckWindow: "unlimited",
+    emailSources: 2,
+    googleSources: 1,
+    ads: false,
+    retention: "monthly",
+    scansWeekdaysOnly: false,
+    quietHoursEditable: true,
+    digest: "Full daily digests and quiet-hour controls",
+  },
+  super: {
+    id: "super",
+    name: "Super",
+    price: "$25–30/mo",
+    scansPerDay: 96,
+    chatsPerDay: 400,
+    logChecksLimit: null,
+    logCheckWindow: "unlimited",
+    emailSources: 4,
+    googleSources: 3,
+    ads: false,
+    retention: "halfyear",
+    scansWeekdaysOnly: false,
+    quietHoursEditable: true,
+    digest: "Full digests with advanced scheduling",
   },
 };
 
@@ -77,7 +115,21 @@ export const MATRIX_ROWS: { feature: string; free: string; plus: string; premium
     super: "Unlimited",
   },
   {
-    feature: "Log history",
+    feature: "On-demand Tartarus checks",
+    free: "5 per week",
+    plus: "20 per week",
+    premium: "Unlimited",
+    super: "Unlimited",
+  },
+  {
+    feature: "Automatic monitoring",
+    free: "Saved rules and promoted watches apply on every scan, without using the weekly check quota",
+    plus: "Saved rules and promoted watches apply on every scan, without using the weekly check quota",
+    premium: "Saved rules and promoted watches apply on every scan, without using the check quota",
+    super: "Saved rules and promoted watches apply on every scan, without using the check quota",
+  },
+  {
+    feature: "Tartarus history",
     free: "Daily only (clears every day)",
     plus: "Work week (Mon–Fri logged; cleared Saturday; no usage Sunday)",
     premium: "Monthly (cleared at start of each month)",
@@ -116,5 +168,25 @@ export const MATRIX_ROWS: { feature: string; free: string; plus: string; premium
 ];
 
 export function isPlanId(value: string): value is PlanId {
-  return value === "free" || value === "plus";
+  return value === "free" || value === "plus" || value === "premium" || value === "super";
+}
+
+export function planLabel(plan: PlanId): string {
+  return PLAN_LIMITS[plan].name;
+}
+
+export function logCheckQuotaLabel(plan: PlanId): string {
+  const limits = PLAN_LIMITS[plan];
+  if (limits.logCheckWindow === "unlimited" || limits.logChecksLimit === null) {
+    return "Unlimited on-demand Tartarus checks";
+  }
+  return `${limits.logChecksLimit} on-demand Tartarus checks per week`;
+}
+
+export function retentionLabel(plan: PlanId): string {
+  const retention = PLAN_LIMITS[plan].retention;
+  if (retention === "daily") return "Free Tartarus clears every day.";
+  if (retention === "workweek") return "Plus keeps Monday–Friday and clears Tartarus on Saturday.";
+  if (retention === "monthly") return "Premium keeps the current month of Tartarus history.";
+  return "Super keeps about six months of Tartarus history.";
 }

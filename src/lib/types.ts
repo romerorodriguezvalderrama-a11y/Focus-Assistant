@@ -1,4 +1,4 @@
-export type PlanId = "free" | "plus";
+export type PlanId = "free" | "plus" | "premium" | "super";
 export type Priority = "high" | "medium" | "low";
 export type PreferenceKind =
   | "important_sender"
@@ -67,10 +67,39 @@ export type Usage = {
   day: string;
   scans: number;
   chats: number;
+  logChecks: number;
   scansLimit: number;
   chatsLimit: number;
+  logChecksLimit: number | null;
+  logCheckWindow: "day" | "week" | "unlimited";
   scansRemaining: number;
   chatsRemaining: number;
+  logChecksRemaining: number | null;
+  logChecksUnlimited: boolean;
+};
+
+export type LogCheckMatch = {
+  id: string;
+  fromName: string;
+  fromEmail: string;
+  subject: string;
+  snippet: string;
+  priority: Priority;
+  reason: string;
+  receivedAt: string;
+};
+
+export type LogCheck = {
+  id: string;
+  query: string;
+  intent: string;
+  matchCount: number;
+  matches: LogCheckMatch[];
+  watchKind: PreferenceKind | null;
+  watchValue: string | null;
+  promotedAt: string | null;
+  createdAt: string;
+  summary: string;
 };
 
 export type AppState = {
@@ -80,6 +109,8 @@ export type AppState = {
   preferences: Preference[];
   log: LogItem[];
   chat: ChatMessage[];
+  logChecks: LogCheck[];
+  lastLogCheck: LogCheck | null;
   usage: Usage;
   capabilities: {
     gmailLive: boolean;
@@ -91,6 +122,7 @@ export type AppState = {
     scanWindow: string;
     quietHoursEditable: boolean;
     digestLabel: string;
+    logCheckLabel: string;
   };
   gate: {
     canScan: boolean;

@@ -1,13 +1,23 @@
 import { classifyMessages, modelMode } from "./classify";
+import { encryptSecret } from "./crypto";
 import { sql } from "./db";
 import { gmailConfigured, loadInbox } from "./gmail";
 import { clip, newId } from "./http";
-import { PLAN_LIMITS, isPlanId } from "./plans";
+import {
+  extractLogCheckQuery,
+  isLogCheckRequest,
+  matchLogItems,
+  parseLogQuery,
+  summarizeLogCheck,
+} from "./log-check";
+import { PLAN_LIMITS, isPlanId, logCheckQuotaLabel, retentionLabel } from "./plans";
 import { interpretChat } from "./preferences-chat";
-import { inQuietHours, isValidTimeZone, retentionStart, zonedParts } from "./time";
+import { inQuietHours, isValidTimeZone, retentionStart, weekBounds, zonedParts } from "./time";
 import type {
   AppState,
   ChatMessage,
+  LogCheck,
+  LogCheckMatch,
   LogItem,
   PlanId,
   Preference,
@@ -54,11 +64,20 @@ export async function getState(viewer: Viewer): Promise<AppState> {
   const limits = PLAN_LIMITS[plan];
   const now = new Date();
   const parts = zonedParts(now, profile.timezone);
-  const usage = await readUsage(viewer.ownerKey, parts.day, limits.scansPerDay, limits.chatsPerDay);
+  const usage = await readUsage(
+    viewer.ownerKey,
+    parts.day,
+    limits.scansPerDay,
+    limits.chatsPerDay,
+    limits.logChecksLimit,
+    limits.logCheckWindow,
+    parts.weekday,
+  );
   const sources = await listSources(viewer.ownerKey);
   const preferences = await listPreferences(viewer.ownerKey);
   const log = await listLog(viewer.ownerKey);
   const chat = await listChat(viewer.ownerKey);
+  const logChecks = await listLogChecks(viewer.ownerKey);
   const quiet = profile.quiet_hours_enabled && inQuietHours(now, profile.timezone, profile.quiet_start, profile.quiet_end);
   const weekendBlocked = limits.scansWeekdaysOnly && (parts.weekday === 0 || parts.weekday === 6);
   let scanBlockedReason: string | null = null;
@@ -67,7 +86,7 @@ export async function getState(viewer: Viewer): Promise<AppState> {
   else if (weekendBlocked) {
     scanBlockedReason =
       parts.weekday === 6
-        ? "Plus keeps a work-week log. Saturday clears it, and scans resume Monday."
+        ? "Plus keeps a work-week Tartarus. Saturday clears it, and scans resume Monday."
         : "Plus has no usage on Sunday. Scans resume Monday.";
   } else if (usage.scansRemaining <= 0) {
     scanBlockedReason = `You have used today’s ${limits.scansPerDay} scans on ${limits.name}.`;
@@ -80,7 +99,7 @@ export async function getState(viewer: Viewer): Promise<AppState> {
           title: plan === "plus" && parts.hour >= 16 ? "End of day" : "Today’s focus",
           body:
             high.length === 0
-              ? "No high-priority mail in the current log. Run a scan when you want a fresh pass."
+              ? "No high-priority mail in the current Tartarus. Run a scan when you want a fresh pass."
               : `${high.length} item${high.length === 1 ? "" : "s"} look worth your attention.`,
           highCount: high.length,
         }
@@ -93,6 +112,8 @@ export async function getState(viewer: Viewer): Promise<AppState> {
     preferences,
     log,
     chat,
+    logChecks,
+    lastLogCheck: logChecks[0] ?? null,
     usage,
     capabilities: {
       gmailLive: gmailConfigured(),
@@ -100,13 +121,11 @@ export async function getState(viewer: Viewer): Promise<AppState> {
       ads: limits.ads,
       emailLimit: limits.emailSources,
       googleLimit: limits.googleSources,
-      retentionLabel:
-        limits.retention === "daily"
-          ? "Free log clears every day."
-          : "Plus keeps Monday–Friday and clears the log on Saturday.",
+      retentionLabel: retentionLabel(plan),
       scanWindow: limits.scansWeekdaysOnly ? "Monday–Friday" : "Every day",
       quietHoursEditable: limits.quietHoursEditable,
       digestLabel: limits.digest,
+      logCheckLabel: logCheckQuotaLabel(plan),
     },
     gate: {
       canScan: scanBlockedReason === null,
@@ -114,10 +133,14 @@ export async function getState(viewer: Viewer): Promise<AppState> {
       inQuietHours: quiet,
       logClearedNote:
         plan === "plus" && (parts.weekday === 0 || parts.weekday === 6)
-          ? "The Plus work-week log clears on Saturday and stays clear on Sunday."
+          ? "Plus Tartarus clears on Saturday and stays clear on Sunday."
           : plan === "free"
-            ? "The Free log keeps today only."
-            : null,
+            ? "Free Tartarus keeps today only."
+            : plan === "premium"
+              ? "Premium Tartarus keeps the current month."
+              : plan === "super"
+                ? "Super Tartarus keeps about six months."
+                : null,
     },
     digest,
   };
@@ -150,10 +173,13 @@ export async function connectSource(viewer: Viewer, kind: SourceKind) {
     if (sources.filter((source) => source.kind === "email").length >= limits.emailSources) {
       throw new Error("This plan allows one Gmail account.");
     }
+    if (gmailConfigured()) {
+      throw new Error("Connect Gmail with Google to authorize mailbox access.");
+    }
     await insertSource(viewer, {
       kind: "email",
       provider: "gmail",
-      accountLabel: gmailConfigured() ? "Gmail" : "Sample Gmail",
+      accountLabel: "Sample Gmail",
       accountEmail: viewer.email || "you@example.com",
       sample: true,
     });
@@ -170,6 +196,45 @@ export async function connectSource(viewer: Viewer, kind: SourceKind) {
       sample: true,
     });
   }
+  if (profile.onboarding_step === "connect" || profile.onboarding_step === "privacy") {
+    await sql("update profiles set onboarding_step = 'questions', updated_at = now() where owner_key = $1", [
+      viewer.ownerKey,
+    ]);
+  }
+}
+
+export async function connectGmailSource(
+  viewer: Viewer,
+  tokens: {
+    accountEmail: string;
+    accessToken: string;
+    refreshToken: string | null;
+    expiresAt: Date | null;
+  },
+) {
+  const profile = await ensureProfile(viewer);
+  if (!profile.privacy_ack_at) throw new Error("Review the privacy note before connecting a source.");
+  const plan = planOf(profile.plan);
+  const limits = PLAN_LIMITS[plan];
+  const sources = await listSources(viewer.ownerKey);
+  if (sources.filter((source) => source.kind === "email").length >= limits.emailSources) {
+    throw new Error("This plan allows one Gmail account.");
+  }
+  await sql(
+    `insert into sources (
+      id, owner_key, kind, provider, account_label, account_email, sample,
+      encrypted_access_token, encrypted_refresh_token, token_expires_at
+    ) values ($1,$2,'email','gmail',$3,$4,false,$5,$6,$7)`,
+    [
+      newId(),
+      viewer.ownerKey,
+      "Gmail",
+      tokens.accountEmail || viewer.email || "you@example.com",
+      await encryptSecret(tokens.accessToken),
+      tokens.refreshToken ? await encryptSecret(tokens.refreshToken) : null,
+      tokens.expiresAt?.toISOString() ?? null,
+    ],
+  );
   if (profile.onboarding_step === "connect" || profile.onboarding_step === "privacy") {
     await sql("update profiles set onboarding_step = 'questions', updated_at = now() where owner_key = $1", [
       viewer.ownerKey,
@@ -318,7 +383,7 @@ export async function correctLog(
     subject: string;
   }>("select id, from_email, subject from log_items where id = $1 and owner_key = $2", [itemId, viewer.ownerKey]);
   const item = rows[0];
-  if (!item) throw new Error("That log item is no longer available.");
+  if (!item) throw new Error("That Tartarus item is no longer available.");
 
   if (action === "important") {
     await sql(
@@ -342,17 +407,119 @@ export async function correctLog(
   }
 }
 
+export async function runLogCheck(viewer: Viewer, query: string): Promise<LogCheck> {
+  const profile = await ensureProfile(viewer);
+  const plan = planOf(profile.plan);
+  const limits = PLAN_LIMITS[plan];
+  const parts = zonedParts(new Date(), profile.timezone);
+  const day = parts.day;
+  const usage = await readUsage(
+    viewer.ownerKey,
+    day,
+    limits.scansPerDay,
+    limits.chatsPerDay,
+    limits.logChecksLimit,
+    limits.logCheckWindow,
+    parts.weekday,
+  );
+  if (!usage.logChecksUnlimited && (usage.logChecksRemaining ?? 0) <= 0) {
+    throw new Error(logCheckLimitMessage(limits));
+  }
+  const text = clip(query, 180);
+  if (!text) throw new Error("Say what to look for in Tartarus, such as a sender, topic, or low-priority mail.");
+  const log = await listLogForCheck(viewer.ownerKey);
+  if (log.length === 0) throw new Error("Run a scan first so there is Tartarus history to check.");
+
+  const parsed = await parseLogQuery(text);
+  const matches = matchLogItems(log, parsed);
+  const summary = summarizeLogCheck(text, matches, parsed);
+  const id = newId();
+  await sql(
+    `insert into log_checks (id, owner_key, query, intent, match_count, result_json, watch_kind, watch_value)
+     values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+    [
+      id,
+      viewer.ownerKey,
+      text,
+      parsed.intent,
+      matches.length,
+      JSON.stringify(matches),
+      parsed.watchKind,
+      parsed.watchValue,
+    ],
+  );
+  await bumpUsage(viewer.ownerKey, day, "log_checks");
+  return {
+    id,
+    query: text,
+    intent: parsed.intent,
+    matchCount: matches.length,
+    matches,
+    watchKind: parsed.watchKind,
+    watchValue: parsed.watchValue,
+    promotedAt: null,
+    createdAt: new Date().toISOString(),
+    summary,
+  };
+}
+
+export async function promoteLogCheck(viewer: Viewer, checkId: string) {
+  const rows = await sql<{
+    id: string;
+    watch_kind: string | null;
+    watch_value: string | null;
+    promoted_at: string | Date | null;
+  }>("select id, watch_kind, watch_value, promoted_at from log_checks where id = $1 and owner_key = $2", [
+    checkId,
+    viewer.ownerKey,
+  ]);
+  const check = rows[0];
+  if (!check) throw new Error("That Tartarus check is no longer available.");
+  const kind = check.watch_kind === "important_sender" ? "important_sender" : "important_topic";
+  const value = clip(check.watch_value, 80);
+  if (!value) throw new Error("There is nothing specific to watch from that check.");
+  await addPreference(viewer.ownerKey, kind, value, "log_check");
+  if (!check.promoted_at) {
+    await sql("update log_checks set promoted_at = now() where id = $1 and owner_key = $2", [checkId, viewer.ownerKey]);
+  }
+}
+
 export async function sendChat(viewer: Viewer, message: string) {
   const profile = await ensureProfile(viewer);
   const plan = planOf(profile.plan);
   const limits = PLAN_LIMITS[plan];
-  const day = zonedParts(new Date(), profile.timezone).day;
-  const usage = await readUsage(viewer.ownerKey, day, limits.scansPerDay, limits.chatsPerDay);
+  const parts = zonedParts(new Date(), profile.timezone);
+  const day = parts.day;
+  const usage = await readUsage(
+    viewer.ownerKey,
+    day,
+    limits.scansPerDay,
+    limits.chatsPerDay,
+    limits.logChecksLimit,
+    limits.logCheckWindow,
+    parts.weekday,
+  );
+  const text = clip(message, 1000);
+  if (!text) throw new Error("Write a preference or a question first.");
+  if (isLogCheckRequest(text)) {
+    await insertChat(viewer.ownerKey, "user", text);
+    try {
+      const check = await runLogCheck(viewer, extractLogCheckQuery(text));
+      await insertChat(
+        viewer.ownerKey,
+        "assistant",
+        `${check.summary} Open Tartarus to review each match, or watch “${check.watchValue}” automatically from now on.`,
+      );
+    } catch (error) {
+      const reply = error instanceof Error ? error.message : "That Tartarus check did not finish.";
+      await insertChat(viewer.ownerKey, "assistant", reply);
+      throw error;
+    }
+    return;
+  }
   if (usage.chatsRemaining <= 0) {
     throw new Error(`Chat is capped at ${limits.chatsPerDay} messages today on ${limits.name}.`);
   }
-  const text = clip(message, 1000);
-  if (!text) throw new Error("Write a preference or a question first.");
   await insertChat(viewer.ownerKey, "user", text);
   const turn = await interpretChat(text, plan);
   for (const pref of turn.preferences) {
@@ -403,7 +570,7 @@ export async function updateSettings(
 }
 
 export async function setPlan(viewer: Viewer, plan: PlanId) {
-  if (!isPlanId(plan)) throw new Error("Only Free and Plus are available in this version.");
+  if (!isPlanId(plan)) throw new Error("Choose Free, Plus, Premium, or Super.");
   await ensureProfile(viewer);
   await sql("update profiles set plan = $2, updated_at = now() where owner_key = $1", [viewer.ownerKey, plan]);
   if (plan === "free") {
@@ -427,7 +594,7 @@ export async function completeOnboarding(viewer: Viewer) {
     await insertChat(
       viewer.ownerKey,
       "assistant",
-      "Tell me what to mute or what should always reach you. Corrections on the log update these preferences too.",
+      "Tell me what to mute or what should always reach you. Corrections in Tartarus update these preferences too.",
     );
   }
 }
@@ -435,6 +602,7 @@ export async function completeOnboarding(viewer: Viewer) {
 export async function deleteAllData(viewer: Viewer) {
   const owner = viewer.ownerKey;
   await sql("delete from log_items where owner_key = $1", [owner]);
+  await sql("delete from log_checks where owner_key = $1", [owner]);
   await sql("delete from scans where owner_key = $1", [owner]);
   await sql("delete from preferences where owner_key = $1", [owner]);
   await sql("delete from chat_messages where owner_key = $1", [owner]);
@@ -500,6 +668,28 @@ async function listPreferences(ownerKey: string): Promise<Preference[]> {
   }));
 }
 
+async function listLogForCheck(ownerKey: string): Promise<LogItem[]> {
+  const rows = await sql<{
+    id: string;
+    scan_id: string;
+    from_name: string;
+    from_email: string;
+    subject: string;
+    snippet: string;
+    received_at: string | Date;
+    priority: Priority;
+    reason: string;
+    corrected_priority: Priority | null;
+    correction: string | null;
+    created_at: string | Date;
+  }>(
+    `select id, scan_id, from_name, from_email, subject, snippet, received_at, priority, reason, corrected_priority, correction, created_at
+     from log_items where owner_key = $1 order by received_at desc limit 200`,
+    [ownerKey],
+  );
+  return rows.map(toLogItem);
+}
+
 async function listLog(ownerKey: string): Promise<LogItem[]> {
   const rows = await sql<{
     id: string;
@@ -519,7 +709,24 @@ async function listLog(ownerKey: string): Promise<LogItem[]> {
      from log_items where owner_key = $1 order by received_at desc limit 80`,
     [ownerKey],
   );
-  return rows.map((row) => ({
+  return rows.map(toLogItem);
+}
+
+function toLogItem(row: {
+  id: string;
+  scan_id: string;
+  from_name: string;
+  from_email: string;
+  subject: string;
+  snippet: string;
+  received_at: string | Date;
+  priority: Priority;
+  reason: string;
+  corrected_priority: Priority | null;
+  correction: string | null;
+  created_at: string | Date;
+}): LogItem {
+  return {
     id: row.id,
     scanId: row.scan_id,
     fromName: row.from_name,
@@ -532,7 +739,54 @@ async function listLog(ownerKey: string): Promise<LogItem[]> {
     correctedPriority: row.corrected_priority,
     correction: row.correction,
     createdAt: iso(row.created_at),
-  }));
+  };
+}
+
+async function listLogChecks(ownerKey: string): Promise<LogCheck[]> {
+  const rows = await sql<{
+    id: string;
+    query: string;
+    intent: string;
+    match_count: number;
+    result_json: string;
+    watch_kind: string | null;
+    watch_value: string | null;
+    promoted_at: string | Date | null;
+    created_at: string | Date;
+  }>(
+    `select id, query, intent, match_count, result_json, watch_kind, watch_value, promoted_at, created_at
+     from log_checks where owner_key = $1 order by created_at desc limit 8`,
+    [ownerKey],
+  );
+  return rows.map((row) => {
+    const matches = parseMatches(row.result_json);
+    return {
+      id: row.id,
+      query: row.query,
+      intent: row.intent,
+      matchCount: row.match_count,
+      matches,
+      watchKind: row.watch_kind === "important_sender" ? "important_sender" : row.watch_kind === "important_topic" ? "important_topic" : null,
+      watchValue: row.watch_value,
+      promotedAt: row.promoted_at ? iso(row.promoted_at) : null,
+      createdAt: iso(row.created_at),
+      summary: summarizeLogCheck(row.query, matches, {
+        intent: row.intent === "low" || row.intent === "high" || row.intent === "spam" ? row.intent : "search",
+        terms: [],
+        watchKind: row.watch_kind === "important_sender" ? "important_sender" : "important_topic",
+        watchValue: row.watch_value ?? row.query,
+      }),
+    };
+  });
+}
+
+function parseMatches(raw: string): LogCheckMatch[] {
+  try {
+    const parsed = JSON.parse(raw) as LogCheckMatch[];
+    return Array.isArray(parsed) ? parsed.slice(0, 20) : [];
+  } catch {
+    return [];
+  }
 }
 
 async function listChat(ownerKey: string): Promise<ChatMessage[]> {
@@ -548,37 +802,73 @@ async function listChat(ownerKey: string): Promise<ChatMessage[]> {
   }));
 }
 
-async function readUsage(ownerKey: string, day: string, scansLimit: number, chatsLimit: number) {
-  const rows = await sql<{ scans: number; chats: number }>(
-    "select scans, chats from usage_days where owner_key = $1 and day = $2",
+async function readUsage(
+  ownerKey: string,
+  day: string,
+  scansLimit: number,
+  chatsLimit: number,
+  logChecksLimit: number | null,
+  logCheckWindow: "day" | "week" | "unlimited",
+  weekday: number,
+) {
+  const rows = await sql<{ scans: number; chats: number; log_checks: number }>(
+    "select scans, chats, log_checks from usage_days where owner_key = $1 and day = $2",
     [ownerKey, day],
   );
   const scans = rows[0]?.scans ?? 0;
   const chats = rows[0]?.chats ?? 0;
+  const unlimited = logCheckWindow === "unlimited" || logChecksLimit === null;
+  let logChecks = rows[0]?.log_checks ?? 0;
+  if (logCheckWindow === "week") {
+    const bounds = weekBounds(day, weekday);
+    const weekly = await sql<{ n: string }>(
+      "select coalesce(sum(log_checks), 0)::text as n from usage_days where owner_key = $1 and day >= $2 and day <= $3",
+      [ownerKey, bounds.start, bounds.end],
+    );
+    logChecks = Number(weekly[0]?.n ?? 0);
+  }
   return {
     day,
     scans,
     chats,
+    logChecks,
     scansLimit,
     chatsLimit,
+    logChecksLimit,
+    logCheckWindow,
     scansRemaining: Math.max(0, scansLimit - scans),
     chatsRemaining: Math.max(0, chatsLimit - chats),
+    logChecksRemaining: unlimited ? null : Math.max(0, (logChecksLimit ?? 0) - logChecks),
+    logChecksUnlimited: unlimited,
   };
 }
 
-async function bumpUsage(ownerKey: string, day: string, field: "scans" | "chats") {
+function logCheckLimitMessage(limits: (typeof PLAN_LIMITS)[keyof typeof PLAN_LIMITS]): string {
+  return `You have used this week’s ${limits.logChecksLimit} on-demand Tartarus checks on ${limits.name}. Automatic monitoring still applies saved rules on the next scan and does not use this quota.`;
+}
+
+async function bumpUsage(ownerKey: string, day: string, field: "scans" | "chats" | "log_checks") {
   if (field === "scans") {
     await sql(
-      `insert into usage_days (owner_key, day, scans, chats)
-       values ($1, $2, 1, 0)
+      `insert into usage_days (owner_key, day, scans, chats, log_checks)
+       values ($1, $2, 1, 0, 0)
        on conflict (owner_key, day) do update set scans = usage_days.scans + 1`,
       [ownerKey, day],
     );
     return;
   }
+  if (field === "log_checks") {
+    await sql(
+      `insert into usage_days (owner_key, day, scans, chats, log_checks)
+       values ($1, $2, 0, 0, 1)
+       on conflict (owner_key, day) do update set log_checks = usage_days.log_checks + 1`,
+      [ownerKey, day],
+    );
+    return;
+  }
   await sql(
-    `insert into usage_days (owner_key, day, scans, chats)
-     values ($1, $2, 0, 1)
+    `insert into usage_days (owner_key, day, scans, chats, log_checks)
+     values ($1, $2, 0, 1, 0)
      on conflict (owner_key, day) do update set chats = usage_days.chats + 1`,
     [ownerKey, day],
   );
@@ -621,7 +911,7 @@ async function insertChat(ownerKey: string, role: "user" | "assistant", content:
 }
 
 function planOf(value: string): PlanId {
-  return value === "plus" ? "plus" : "free";
+  return isPlanId(value) ? value : "free";
 }
 
 function toProfile(row: ProfileRow): Profile {

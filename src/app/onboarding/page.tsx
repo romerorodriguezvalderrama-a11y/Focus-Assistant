@@ -44,7 +44,7 @@ function Onboarding() {
         <section className="flex flex-col gap-4">
           <h1 className="text-4xl">A short privacy note first</h1>
           <p className="text-muted-foreground">
-            Focus Assistant reads mail you ask it to scan, logs filtered items instead of deleting them, and lets you
+            Focus Assistant reads mail you ask it to scan, keeps filtered items in Tartarus instead of deleting them, and lets you
             correct every result. Disconnect or delete your data from Settings.
           </p>
           <Button disabled={busy} onClick={() => run("/api/privacy")}>
@@ -64,10 +64,21 @@ function Onboarding() {
             <p className="rounded-2xl bg-accent px-4 py-3 text-sm">
               Live Gmail credentials are not configured, so Connect attaches a sample inbox labeled as sample data.
             </p>
-          ) : null}
-          <Button disabled={busy} onClick={() => run("/api/sources", { kind: "email" })}>
-            Connect Gmail
-          </Button>
+          ) : (
+            <p className="rounded-2xl bg-accent px-4 py-3 text-sm">
+              Connect Gmail opens Google and asks for read-only mailbox access. Focus Assistant never stores your mail
+              password.
+            </p>
+          )}
+          {state.capabilities.gmailLive ? (
+            <a href="/api/auth/google?intent=gmail&returnTo=/onboarding">
+              <Button disabled={busy}>Connect Gmail</Button>
+            </a>
+          ) : (
+            <Button disabled={busy} onClick={() => run("/api/sources", { kind: "email" })}>
+              Connect Gmail
+            </Button>
+          )}
         </section>
       ) : null}
 

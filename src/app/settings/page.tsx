@@ -54,9 +54,15 @@ function SettingsScreen() {
         </ul>
         <div className="mt-4 flex flex-wrap gap-2">
           {state.sources.every((source) => source.kind !== "email") ? (
-            <Button disabled={busy} onClick={() => run("/api/sources", { kind: "email" })}>
-              Connect Gmail
-            </Button>
+            state.capabilities.gmailLive ? (
+              <a href="/api/auth/google?intent=gmail&returnTo=/settings">
+                <Button disabled={busy}>Connect Gmail</Button>
+              </a>
+            ) : (
+              <Button disabled={busy} onClick={() => run("/api/sources", { kind: "email" })}>
+                Connect Gmail
+              </Button>
+            )
           ) : null}
           {state.capabilities.googleLimit > 0 && state.sources.every((source) => source.kind !== "google_account") ? (
             <Button variant="outline" disabled={busy} onClick={() => run("/api/sources", { kind: "google_account" })}>
@@ -130,28 +136,40 @@ function SettingsScreen() {
       <section className="rounded-3xl bg-card p-5 ring-1 ring-foreground/10">
         <h2 className="text-2xl">Plan</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          You are on {profile.plan === "plus" ? "Plus" : "Free"}. This preview switches plans without a charge.
+          You are on {profile.plan === "super" ? "Super" : profile.plan === "premium" ? "Premium" : profile.plan === "plus" ? "Plus" : "Free"}.
+          This preview switches plans without a charge. {state.capabilities.logCheckLabel}.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           <Link href="/plans">
             <Button variant="outline">Compare plans</Button>
           </Link>
-          {profile.plan === "free" ? (
+          {profile.plan !== "plus" ? (
             <Button disabled={busy} onClick={() => run("/api/plan", { plan: "plus" })}>
               Switch to Plus
             </Button>
-          ) : (
+          ) : null}
+          {profile.plan !== "premium" ? (
+            <Button variant="outline" disabled={busy} onClick={() => run("/api/plan", { plan: "premium" })}>
+              Switch to Premium
+            </Button>
+          ) : null}
+          {profile.plan !== "super" ? (
+            <Button variant="outline" disabled={busy} onClick={() => run("/api/plan", { plan: "super" })}>
+              Switch to Super
+            </Button>
+          ) : null}
+          {profile.plan !== "free" ? (
             <Button variant="outline" disabled={busy} onClick={() => run("/api/plan", { plan: "free" })}>
               Return to Free
             </Button>
-          )}
+          ) : null}
         </div>
       </section>
 
       <section className="rounded-3xl bg-card p-5 ring-1 ring-foreground/10">
         <h2 className="text-2xl">Delete data</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          This removes sources, preferences, chat, usage, and the log from Focus Assistant. It does not delete mail in Gmail.
+          This removes sources, preferences, chat, usage, and Tartarus from Focus Assistant. It does not delete mail in Gmail.
         </p>
         <Button className="mt-4" variant="destructive" disabled={busy} onClick={() => run("/api/data")}>
           Delete my Focus Assistant data
