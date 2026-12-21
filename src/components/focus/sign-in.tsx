@@ -17,7 +17,7 @@ export function SignInPanel({
         <p className="text-sm tracking-wide text-primary uppercase">Deployment is live</p>
         <h1 className="text-4xl leading-tight">Finish setup, then sign in with Google</h1>
         <p className="text-lg text-muted-foreground">
-          This copy of Focus Assistant is running. Add the remaining environment variables in Vercel, then reload this
+          This copy of Hermes Help is running. Add the remaining environment variables in Vercel, then reload this
           page. Visitors will not see a broken sign-in error while those values are missing.
         </p>
         <ol className="flex flex-col gap-3 text-sm leading-6">
@@ -39,9 +39,17 @@ export function SignInPanel({
           Optional but recommended: set <code>AUTH_SECRET</code> to a long random string, and <code>APP_URL</code> to{" "}
           {auth.origin}. After saving the variables, redeploy if Vercel asks you to.
         </p>
-        <Link href="/privacy" className="text-sm underline underline-offset-2">
-          Read the privacy note
-        </Link>
+        <div className="flex flex-wrap gap-3 text-sm">
+          <Link href="/privacy" className="underline underline-offset-2">
+            Privacy Policy
+          </Link>
+          <Link href="/terms" className="underline underline-offset-2">
+            Terms of Service
+          </Link>
+          <Link href="/" className="underline underline-offset-2">
+            Back to Hermes Help
+          </Link>
+        </div>
       </section>
     );
   }
@@ -51,7 +59,7 @@ export function SignInPanel({
       <p className="text-sm tracking-wide text-primary uppercase">Email triage, on your terms</p>
       <h1 className="text-4xl leading-tight">Sign in to open your desk</h1>
       <p className="text-lg text-muted-foreground">
-        Focus Assistant uses your Google account to keep each person’s scans, Tartarus, and preferences separate. Gmail is
+        Hermes Help uses your Google account to keep each person’s scans, Tartarus, and preferences separate. Gmail is
         only requested later, and only if you choose to connect a mailbox.
       </p>
       {notice ? <p className="rounded-2xl bg-accent px-4 py-3 text-sm">{notice}</p> : null}
@@ -61,9 +69,14 @@ export function SignInPanel({
             Continue with Google
           </Button>
         </a>
-        <Link href="/privacy" className="text-sm text-muted-foreground underline underline-offset-2">
-          Read the privacy note
-        </Link>
+        <div className="flex flex-wrap gap-3 text-sm text-muted-foreground">
+          <Link href="/privacy" className="underline underline-offset-2">
+            Privacy Policy
+          </Link>
+          <Link href="/terms" className="underline underline-offset-2">
+            Terms of Service
+          </Link>
+        </div>
       </div>
     </section>
   );

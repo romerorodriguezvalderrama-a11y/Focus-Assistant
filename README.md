@@ -1,6 +1,6 @@
-# Focus Assistant
+# Hermes Help
 
-Focus Assistant is a conversational email triage app. You connect Gmail, say what matters, run a scan when you want one, and correct anything the assistant got wrong. Corrections update your preferences so the next scan improves.
+Hermes Help is a conversational email triage app. You connect Gmail, say what matters, run a scan when you want one, and correct anything the assistant got wrong. Corrections update your preferences so the next scan improves.
 
 This version includes **Free**, **Plus**, **Premium**, and **Super**. Plan switches in the preview are not charged.
 
@@ -41,6 +41,8 @@ npm run dev
 ```
 
 The dev server listens on [http://127.0.0.1:43127](http://127.0.0.1:43127).
+
+Local development still opens the signed-in app automatically. To preview the public landing page locally or on Vercel, open [`/landing`](http://127.0.0.1:43127/landing). Signed-out visitors on Vercel see that landing page at `/`. Privacy Policy and Terms of Service stay public at `/privacy` and `/terms`.
 
 Local data is stored in `.pglite/` when `DATABASE_URL` is unset. Delete that folder if you want a fresh start.
 

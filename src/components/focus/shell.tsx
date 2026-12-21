@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
 import { Inbox, MessageCircle, ScanSearch, Settings, Shield } from "lucide-react";
 import { FocusProvider, useFocus } from "./provider";
+import { PublicFrame } from "@/components/landing/public-frame";
 import { authNotice, SignInPanel } from "./sign-in";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -28,9 +29,11 @@ function FrameBody({ children }: { children: React.ReactNode }) {
   const { auth, state, loading, error } = useFocus();
   const pathname = usePathname();
   const router = useRouter();
-  const requireOnboarding = !["/", "/onboarding", "/plans", "/privacy"].includes(pathname);
-  const publicPage = pathname === "/privacy";
+  const requireOnboarding = !["/", "/landing", "/onboarding", "/plans", "/privacy", "/terms", "/setup"].includes(pathname);
+  const publicPage = ["/", "/landing", "/privacy", "/terms", "/setup"].includes(pathname);
   const needsSignIn = Boolean(auth && !auth.canUseApp);
+  const marketingPreview = pathname === "/landing";
+  const publicSignedOut = needsSignIn && publicPage;
 
   useEffect(() => {
     if (!state || !requireOnboarding) return;
@@ -49,12 +52,19 @@ function FrameBody({ children }: { children: React.ReactNode }) {
           ? "Plus"
           : "Free";
 
+  if (marketingPreview || publicSignedOut || (pathname === "/" && !auth?.canUseApp)) {
+    if (pathname === "/" || pathname === "/landing") {
+      return <>{children}</>;
+    }
+    return <PublicFrame>{children}</PublicFrame>;
+  }
+
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <header className="border-b border-border/80 bg-card/80 backdrop-blur">
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-3">
           <Link href={state?.profile.onboardedAt ? "/home" : "/"} className="flex items-baseline gap-2">
-            <span className="font-heading text-xl tracking-tight">Focus Assistant</span>
+            <span className="font-heading text-xl tracking-tight">Hermes Help</span>
             {state ? <Badge variant="secondary">{planLabel}</Badge> : null}
           </Link>
           <div className="flex items-center gap-2">
@@ -121,7 +131,7 @@ function FrameBody({ children }: { children: React.ReactNode }) {
         ) : null}
         {!loading && !needsSignIn && !state ? (
           <div className="flex flex-col gap-3 py-10">
-            <h1 className="text-3xl">Focus Assistant could not open</h1>
+            <h1 className="text-3xl">Hermes Help could not open</h1>
             <p className="text-muted-foreground">{error ?? "Reload the page and try again."}</p>
           </div>
         ) : null}
