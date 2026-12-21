@@ -24,8 +24,8 @@ export const PLAN_LIMITS: Record<PlanId, PlanLimits> = {
     price: "$0",
     scansPerDay: 2,
     chatsPerDay: 15,
-    logChecksLimit: 2,
-    logCheckWindow: "day",
+    logChecksLimit: 5,
+    logCheckWindow: "week",
     emailSources: 1,
     googleSources: 0,
     ads: true,
@@ -40,7 +40,7 @@ export const PLAN_LIMITS: Record<PlanId, PlanLimits> = {
     price: "$7–9/mo",
     scansPerDay: 12,
     chatsPerDay: 60,
-    logChecksLimit: 18,
+    logChecksLimit: 20,
     logCheckWindow: "week",
     emailSources: 1,
     googleSources: 1,
@@ -116,10 +116,17 @@ export const MATRIX_ROWS: { feature: string; free: string; plus: string; premium
   },
   {
     feature: "On-demand Tartarus checks",
-    free: "2 per day",
-    plus: "18 per week",
+    free: "5 per week",
+    plus: "20 per week",
     premium: "Unlimited",
     super: "Unlimited",
+  },
+  {
+    feature: "Automatic monitoring",
+    free: "Saved rules and promoted watches apply on every scan, without using the weekly check quota",
+    plus: "Saved rules and promoted watches apply on every scan, without using the weekly check quota",
+    premium: "Saved rules and promoted watches apply on every scan, without using the check quota",
+    super: "Saved rules and promoted watches apply on every scan, without using the check quota",
   },
   {
     feature: "Tartarus history",
@@ -173,10 +180,7 @@ export function logCheckQuotaLabel(plan: PlanId): string {
   if (limits.logCheckWindow === "unlimited" || limits.logChecksLimit === null) {
     return "Unlimited on-demand Tartarus checks";
   }
-  if (limits.logCheckWindow === "week") {
-    return `${limits.logChecksLimit} on-demand Tartarus checks per week`;
-  }
-  return `${limits.logChecksLimit} on-demand Tartarus checks per day`;
+  return `${limits.logChecksLimit} on-demand Tartarus checks per week`;
 }
 
 export function retentionLabel(plan: PlanId): string {

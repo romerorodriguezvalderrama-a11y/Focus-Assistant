@@ -14,8 +14,7 @@ export function logCheckRemainingLabel(usage: {
   logCheckWindow: "day" | "week" | "unlimited";
 }): string {
   if (usage.logChecksUnlimited) return "Unlimited";
-  const windowLabel = usage.logCheckWindow === "week" ? "left this week" : "left today";
-  return `${usage.logChecksRemaining ?? 0} of ${usage.logChecksLimit ?? 0} ${windowLabel}`;
+  return `${usage.logChecksRemaining ?? 0} of ${usage.logChecksLimit ?? 0} left this week`;
 }
 
 export function LogCheckPanel() {
@@ -27,18 +26,16 @@ export function LogCheckPanel() {
   const exhausted = !state.usage.logChecksUnlimited && (state.usage.logChecksRemaining ?? 0) <= 0;
   const latest = state.lastLogCheck;
   const exhaustedCopy =
-    state.usage.logCheckWindow === "week"
-      ? "You have used this week’s on-demand Tartarus checks on this plan. Automatic rules still run on the next scan."
-      : "You have used today’s on-demand Tartarus checks on this plan. Automatic rules still run on the next scan.";
+    "You have used this week’s on-demand Tartarus checks on this plan. Automatic monitoring still applies saved rules on the next scan and does not use this quota.";
 
   return (
     <section className="rounded-3xl bg-card p-5 ring-1 ring-foreground/10">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="text-2xl">Ask Hermes to check Tartarus</h2>
+          <h2 className="text-2xl">On-demand Tartarus checks</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Automatic rules still watch what you already saved. Use an on-demand check for a new sender, topic, keyword,
-            or recently filtered mail.
+            Ask Hermes to check Tartarus for something new: a sender, topic, keyword, or recently filtered mail. These
+            checks use the weekly quota. Automatic monitoring of saved rules does not.
           </p>
         </div>
         <p className="text-sm font-medium">{remaining}</p>

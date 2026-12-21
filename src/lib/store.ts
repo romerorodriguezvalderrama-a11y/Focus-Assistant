@@ -844,10 +844,7 @@ async function readUsage(
 }
 
 function logCheckLimitMessage(limits: (typeof PLAN_LIMITS)[keyof typeof PLAN_LIMITS]): string {
-  if (limits.logCheckWindow === "week") {
-    return `You have used this week’s ${limits.logChecksLimit} on-demand Tartarus checks on ${limits.name}. Automatic rules still run on the next scan.`;
-  }
-  return `You have used today’s ${limits.logChecksLimit} on-demand Tartarus checks on ${limits.name}. Automatic rules still run on the next scan.`;
+  return `You have used this week’s ${limits.logChecksLimit} on-demand Tartarus checks on ${limits.name}. Automatic monitoring still applies saved rules on the next scan and does not use this quota.`;
 }
 
 async function bumpUsage(ownerKey: string, day: string, field: "scans" | "chats" | "log_checks") {

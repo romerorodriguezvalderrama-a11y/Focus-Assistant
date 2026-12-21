@@ -23,7 +23,7 @@ function ChatScreen() {
           {state.usage.chatsRemaining} of {state.usage.chatsLimit} messages left today. Tartarus checks:{" "}
           {state.usage.logChecksUnlimited
             ? "Unlimited"
-            : `${state.usage.logChecksRemaining} ${state.usage.logCheckWindow === "week" ? "left this week" : "left today"}`}
+            : `${state.usage.logChecksRemaining} left this week`}
           .
         </p>
       </div>

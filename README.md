@@ -9,8 +9,9 @@ This version includes **Free**, **Plus**, **Premium**, and **Super**. Plan switc
 - First-run privacy notice, then onboarding: connect Gmail, a few questions, a sample scan, and how to correct results
 - On-demand scan that labels each message high, medium, or low, with a reason
 - Tartarus with filters and one-tap corrections: **This was actually important**, **Always mute this sender**, and **Always mute this topic**
+- **Automatic monitoring** applies saved rules and promoted watches on every scan, without using the on-demand quota
 - On-demand **Check Tartarus** so you can ask Hermes to look for a sender, topic, keyword, or recently filtered mail
-- One-click **Watch for this automatically from now on** after a Tartarus check
+- One-click **Watch for this automatically from now on** after a Tartarus check, which adds a rule for later scans
 - Chat that saves preferences in plain language, and can also run a Tartarus check
 - Usage limits, Tartarus retention, quiet hours, and digests that differ by plan
 - A light sponsor note on Free only
@@ -25,7 +26,8 @@ Until Google OAuth is configured, local development uses a built-in viewer and s
 | Sources | 1 Gmail account | 1 email + 1 Google account | Email + Google account | Multiple accounts |
 | Scans | 2 per day | 12 per day, Monday–Friday | 48 per day | 96 per day |
 | Chat | 15 messages per day | 60 messages per day | 200 messages per day | 400 messages per day |
-| Tartarus checks | 2 per day | 18 per week | Unlimited | Unlimited |
+| On-demand Tartarus checks | 5 per week | 20 per week | Unlimited | Unlimited |
+| Automatic monitoring | Saved rules on every scan | Saved rules on every scan | Saved rules on every scan | Saved rules on every scan |
 | Tartarus | Clears every day | Work week; cleared Saturday; no scans on Sunday | Current month | About 6 months |
 | Ads | Light sponsor note | None | None | None |
 
