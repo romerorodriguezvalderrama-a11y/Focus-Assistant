@@ -7,22 +7,35 @@ import { Badge } from "@/components/ui/badge";
 import { useFocus } from "./provider";
 import type { LogCheck, Priority } from "@/lib/types";
 
+export function logCheckRemainingLabel(usage: {
+  logChecksUnlimited: boolean;
+  logChecksRemaining: number | null;
+  logChecksLimit: number | null;
+  logCheckWindow: "day" | "week" | "unlimited";
+}): string {
+  if (usage.logChecksUnlimited) return "Unlimited";
+  const windowLabel = usage.logCheckWindow === "week" ? "left this week" : "left today";
+  return `${usage.logChecksRemaining ?? 0} of ${usage.logChecksLimit ?? 0} ${windowLabel}`;
+}
+
 export function LogCheckPanel() {
   const { state, busy, run } = useFocus();
   const [query, setQuery] = useState("");
   if (!state) return null;
 
-  const remaining = state.usage.logChecksUnlimited
-    ? "Unlimited"
-    : `${state.usage.logChecksRemaining ?? 0} of ${state.usage.logChecksLimit ?? 0} left today`;
+  const remaining = logCheckRemainingLabel(state.usage);
   const exhausted = !state.usage.logChecksUnlimited && (state.usage.logChecksRemaining ?? 0) <= 0;
   const latest = state.lastLogCheck;
+  const exhaustedCopy =
+    state.usage.logCheckWindow === "week"
+      ? "You have used this week’s on-demand Tartarus checks on this plan. Automatic rules still run on the next scan."
+      : "You have used today’s on-demand Tartarus checks on this plan. Automatic rules still run on the next scan.";
 
   return (
     <section className="rounded-3xl bg-card p-5 ring-1 ring-foreground/10">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h2 className="text-2xl">Ask Hermes to check the logs</h2>
+          <h2 className="text-2xl">Ask Hermes to check Tartarus</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Automatic rules still watch what you already saved. Use an on-demand check for a new sender, topic, keyword,
             or recently filtered mail.
@@ -46,14 +59,12 @@ export function LogCheckPanel() {
           disabled={busy || exhausted}
         />
         <Button type="submit" disabled={busy || exhausted || !query.trim()}>
-          {busy ? "Checking…" : "Check logs"}
+          {busy ? "Checking…" : "Check Tartarus"}
         </Button>
       </form>
 
       {exhausted ? (
-        <p className="mt-3 text-sm text-muted-foreground">
-          You have used today’s on-demand log checks on this plan. Automatic rules still run on the next scan.
-        </p>
+        <p className="mt-3 text-sm text-muted-foreground">{exhaustedCopy}</p>
       ) : (
         <p className="mt-3 text-sm text-muted-foreground">{state.capabilities.logCheckLabel}.</p>
       )}

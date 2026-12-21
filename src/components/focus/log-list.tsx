@@ -48,7 +48,7 @@ export function LogList({ compact = false }: { compact?: boolean }) {
         <div className="rounded-2xl border border-dashed border-border bg-card px-5 py-10 text-center">
           <p className="font-heading text-2xl">Nothing in this view</p>
           <p className="mt-2 text-sm text-muted-foreground">
-            Run a scan, or change the filter. Filtered mail stays in the log until the plan’s retention window ends.
+            Run a scan, or change the filter. Filtered mail stays in Tartarus until the plan’s retention window ends.
           </p>
         </div>
       ) : (

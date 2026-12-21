@@ -23,6 +23,7 @@ const STOP_WORDS = new Set([
   "check",
   "logs",
   "log",
+  "tartarus",
   "hermes",
   "please",
   "look",
@@ -52,8 +53,8 @@ const STOP_WORDS = new Set([
 export function isLogCheckRequest(message: string): boolean {
   const lower = message.toLowerCase();
   return (
-    /\b(check|search|look(?:ing)?(?:\s+in|\s+through)?|scan)\b[\s\S]{0,40}\blogs?\b/.test(lower) ||
-    /\blogs?\b[\s\S]{0,40}\b(for|about|from)\b/.test(lower) ||
+    /\b(check|search|look(?:ing)?(?:\s+in|\s+through)?|scan)\b[\s\S]{0,40}\b(logs?|tartarus)\b/.test(lower) ||
+    /\b(logs?|tartarus)\b[\s\S]{0,40}\b(for|about|from)\b/.test(lower) ||
     /\b(did|was|were)\b[\s\S]{0,60}\b(filtered|buried|missed|muted|logged)\b/.test(lower) ||
     /\bask hermes\b/.test(lower) ||
     /\b(low[- ]priority|spam|filtered[- ]out)\b/.test(lower)
@@ -62,7 +63,7 @@ export function isLogCheckRequest(message: string): boolean {
 
 export function extractLogCheckQuery(message: string): string {
   return message
-    .replace(/^(please\s+)?(ask hermes to\s+)?(check|search|look(?:\s+in|\s+through)?)\s+(the\s+)?logs?\s*(for|about)?\s*/i, "")
+    .replace(/^(please\s+)?(ask hermes to\s+)?(check|search|look(?:\s+in|\s+through)?)\s+(the\s+)?(logs?|tartarus)\s*(for|about)?\s*/i, "")
     .trim() || message.trim();
 }
 
@@ -122,7 +123,7 @@ export function matchLogItems(items: LogItem[], parsed: ParsedLogQuery): LogChec
 
 export function summarizeLogCheck(query: string, matches: LogCheckMatch[], parsed: ParsedLogQuery): string {
   if (matches.length === 0) {
-    return `No logged items matched “${query}”. Automatic rules still watch what you already saved.`;
+    return `No Tartarus items matched “${query}”. Automatic rules still watch what you already saved.`;
   }
   const low = matches.filter((item) => item.priority === "low").length;
   const high = matches.filter((item) => item.priority === "high").length;
@@ -130,7 +131,7 @@ export function summarizeLogCheck(query: string, matches: LogCheckMatch[], parse
     parsed.intent === "low" || parsed.intent === "spam"
       ? `${low} of them ${low === 1 ? "is" : "are"} low priority.`
       : `${high} high, ${matches.length - high - low} medium, ${low} low.`;
-  return `Found ${matches.length} logged item${matches.length === 1 ? "" : "s"} for “${query}”. ${focus}`;
+  return `Found ${matches.length} Tartarus item${matches.length === 1 ? "" : "s"} for “${query}”. ${focus}`;
 }
 
 function itemMatches(item: LogItem, parsed: ParsedLogQuery): boolean {
@@ -212,7 +213,7 @@ async function parseAnthropic(query: string): Promise<ParsedLogQuery | null> {
 }
 
 function parserPrompt(): string {
-  return 'Extract a log search. Reply with JSON only: {"intent":"search|low|high|spam","terms":["keyword"],"watchKind":"important_sender|important_topic","watchValue":"short phrase"}. Use low or spam when the user wants filtered or buried mail. Never ask for a password.';
+  return 'Extract a Tartarus search. Reply with JSON only: {"intent":"search|low|high|spam","terms":["keyword"],"watchKind":"important_sender|important_topic","watchValue":"short phrase"}. Use low or spam when the user wants filtered or buried mail. Never ask for a password.';
 }
 
 function parseRemote(raw: string, fallbackQuery: string): ParsedLogQuery | null {

@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 
 const NAV = [
   { href: "/home", label: "Scan", icon: ScanSearch },
-  { href: "/log", label: "Log", icon: Inbox },
+  { href: "/log", label: "Tartarus", icon: Inbox },
   { href: "/chat", label: "Chat", icon: MessageCircle },
   { href: "/settings", label: "Settings", icon: Settings },
 ];

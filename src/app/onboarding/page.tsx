@@ -44,7 +44,7 @@ function Onboarding() {
         <section className="flex flex-col gap-4">
           <h1 className="text-4xl">A short privacy note first</h1>
           <p className="text-muted-foreground">
-            Focus Assistant reads mail you ask it to scan, logs filtered items instead of deleting them, and lets you
+            Focus Assistant reads mail you ask it to scan, keeps filtered items in Tartarus instead of deleting them, and lets you
             correct every result. Disconnect or delete your data from Settings.
           </p>
           <Button disabled={busy} onClick={() => run("/api/privacy")}>

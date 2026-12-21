@@ -6,7 +6,8 @@ export type PlanLimits = {
   price: string;
   scansPerDay: number;
   chatsPerDay: number;
-  logChecksPerDay: number | null;
+  logChecksLimit: number | null;
+  logCheckWindow: "day" | "week" | "unlimited";
   emailSources: number;
   googleSources: number;
   ads: boolean;
@@ -23,7 +24,8 @@ export const PLAN_LIMITS: Record<PlanId, PlanLimits> = {
     price: "$0",
     scansPerDay: 2,
     chatsPerDay: 15,
-    logChecksPerDay: 3,
+    logChecksLimit: 2,
+    logCheckWindow: "day",
     emailSources: 1,
     googleSources: 0,
     ads: true,
@@ -38,7 +40,8 @@ export const PLAN_LIMITS: Record<PlanId, PlanLimits> = {
     price: "$7–9/mo",
     scansPerDay: 12,
     chatsPerDay: 60,
-    logChecksPerDay: 15,
+    logChecksLimit: 18,
+    logCheckWindow: "week",
     emailSources: 1,
     googleSources: 1,
     ads: false,
@@ -53,7 +56,8 @@ export const PLAN_LIMITS: Record<PlanId, PlanLimits> = {
     price: "$14–18/mo",
     scansPerDay: 48,
     chatsPerDay: 200,
-    logChecksPerDay: null,
+    logChecksLimit: null,
+    logCheckWindow: "unlimited",
     emailSources: 2,
     googleSources: 1,
     ads: false,
@@ -68,7 +72,8 @@ export const PLAN_LIMITS: Record<PlanId, PlanLimits> = {
     price: "$25–30/mo",
     scansPerDay: 96,
     chatsPerDay: 400,
-    logChecksPerDay: null,
+    logChecksLimit: null,
+    logCheckWindow: "unlimited",
     emailSources: 4,
     googleSources: 3,
     ads: false,
@@ -110,14 +115,14 @@ export const MATRIX_ROWS: { feature: string; free: string; plus: string; premium
     super: "Unlimited",
   },
   {
-    feature: "On-demand log checks",
-    free: "3 per day",
-    plus: "15 per day",
+    feature: "On-demand Tartarus checks",
+    free: "2 per day",
+    plus: "18 per week",
     premium: "Unlimited",
     super: "Unlimited",
   },
   {
-    feature: "Log history",
+    feature: "Tartarus history",
     free: "Daily only (clears every day)",
     plus: "Work week (Mon–Fri logged; cleared Saturday; no usage Sunday)",
     premium: "Monthly (cleared at start of each month)",
@@ -164,14 +169,20 @@ export function planLabel(plan: PlanId): string {
 }
 
 export function logCheckQuotaLabel(plan: PlanId): string {
-  const limit = PLAN_LIMITS[plan].logChecksPerDay;
-  return limit === null ? "Unlimited on-demand log checks" : `${limit} on-demand log checks per day`;
+  const limits = PLAN_LIMITS[plan];
+  if (limits.logCheckWindow === "unlimited" || limits.logChecksLimit === null) {
+    return "Unlimited on-demand Tartarus checks";
+  }
+  if (limits.logCheckWindow === "week") {
+    return `${limits.logChecksLimit} on-demand Tartarus checks per week`;
+  }
+  return `${limits.logChecksLimit} on-demand Tartarus checks per day`;
 }
 
 export function retentionLabel(plan: PlanId): string {
   const retention = PLAN_LIMITS[plan].retention;
-  if (retention === "daily") return "Free log clears every day.";
-  if (retention === "workweek") return "Plus keeps Monday–Friday and clears the log on Saturday.";
-  if (retention === "monthly") return "Premium keeps the current month of log history.";
-  return "Super keeps about six months of log history.";
+  if (retention === "daily") return "Free Tartarus clears every day.";
+  if (retention === "workweek") return "Plus keeps Monday–Friday and clears Tartarus on Saturday.";
+  if (retention === "monthly") return "Premium keeps the current month of Tartarus history.";
+  return "Super keeps about six months of Tartarus history.";
 }

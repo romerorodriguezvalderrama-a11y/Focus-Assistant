@@ -19,16 +19,19 @@ function ChatScreen() {
       <div>
         <h1 className="text-4xl">Assistant</h1>
         <p className="mt-2 text-muted-foreground">
-          Say what to mute or what should always reach you. You can also ask Hermes to check the logs.{" "}
-          {state.usage.chatsRemaining} of {state.usage.chatsLimit} messages left today. Log checks:{" "}
-          {state.usage.logChecksUnlimited ? "Unlimited" : `${state.usage.logChecksRemaining} left today`}.
+          Say what to mute or what should always reach you. You can also ask Hermes to check Tartarus.{" "}
+          {state.usage.chatsRemaining} of {state.usage.chatsLimit} messages left today. Tartarus checks:{" "}
+          {state.usage.logChecksUnlimited
+            ? "Unlimited"
+            : `${state.usage.logChecksRemaining} ${state.usage.logCheckWindow === "week" ? "left this week" : "left today"}`}
+          .
         </p>
       </div>
 
       <div className="flex min-h-72 flex-col gap-3 rounded-3xl bg-card p-4 ring-1 ring-foreground/10">
         {state.chat.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Try “Mute newsletters”, “Mail from Maya is important.”, or “Check the logs for low-priority mail.”
+            Try “Mute newsletters”, “Mail from Maya is important.”, or “Check Tartarus for low-priority mail.”
           </p>
         ) : (
           state.chat.map((item) => (
@@ -55,7 +58,7 @@ function ChatScreen() {
         <Textarea
           value={message}
           onChange={(event) => setMessage(event.target.value)}
-          placeholder="Check the logs for Maya, or always mute LinkedIn"
+          placeholder="Check Tartarus for Maya, or always mute LinkedIn"
           rows={3}
         />
         <Button

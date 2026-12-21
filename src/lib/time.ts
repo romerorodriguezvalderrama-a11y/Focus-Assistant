@@ -69,6 +69,12 @@ export function retentionStart(
   return startOfZonedDay(monday, timeZone);
 }
 
+export function weekBounds(day: string, weekday: number): { start: string; end: string } {
+  const mondayOffset = weekday === 0 ? -6 : 1 - weekday;
+  const start = shiftDay(day, mondayOffset);
+  return { start, end: shiftDay(start, 6) };
+}
+
 function shiftDay(day: string, delta: number): string {
   const [year, month, date] = day.split("-").map(Number);
   const utc = new Date(Date.UTC(year, month - 1, date + delta));

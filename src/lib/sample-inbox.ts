@@ -97,7 +97,7 @@ export function sampleEmail(now = new Date()): InboxMessage[] {
       fromName: "Standup Bot",
       fromEmail: "standup@northline.studio",
       subject: "Notes from standup (no action)",
-      snippet: "Design is on track. Engineering shipped the log filters. Nothing blocked.",
+      snippet: "Design is on track. Engineering shipped the Tartarus filters. Nothing blocked.",
       receivedAt: at(10),
       sourceKind: "email",
     },

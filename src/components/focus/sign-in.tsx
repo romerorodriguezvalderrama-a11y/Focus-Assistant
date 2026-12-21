@@ -51,7 +51,7 @@ export function SignInPanel({
       <p className="text-sm tracking-wide text-primary uppercase">Email triage, on your terms</p>
       <h1 className="text-4xl leading-tight">Sign in to open your desk</h1>
       <p className="text-lg text-muted-foreground">
-        Focus Assistant uses your Google account to keep each person’s scans, log, and preferences separate. Gmail is
+        Focus Assistant uses your Google account to keep each person’s scans, Tartarus, and preferences separate. Gmail is
         only requested later, and only if you choose to connect a mailbox.
       </p>
       {notice ? <p className="rounded-2xl bg-accent px-4 py-3 text-sm">{notice}</p> : null}

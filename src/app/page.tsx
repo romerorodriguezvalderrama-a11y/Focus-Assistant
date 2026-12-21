@@ -20,7 +20,7 @@ function Welcome() {
         <p className="text-sm text-muted-foreground">Welcome back{state.viewer.name ? `, ${state.viewer.name}` : ""}.</p>
         <h1 className="text-4xl leading-tight sm:text-5xl">Your inbox can wait until you ask.</h1>
         <p className="text-lg text-muted-foreground">
-          Run a scan, review the log, and correct anything that was filed wrong. Preferences update on the next pass.
+          Run a scan, review Tartarus, and correct anything that was filed wrong. Preferences update on the next pass.
         </p>
         <div className="flex flex-wrap gap-2">
           <Link href="/home">
@@ -40,7 +40,7 @@ function Welcome() {
     <section className="mx-auto grid max-w-5xl gap-8 py-4 lg:grid-cols-[1.1fr_0.9fr]">
       <div className="flex flex-col gap-5">
         <p className="text-sm tracking-wide text-primary uppercase">Email triage, on your terms</p>
-        <h1 className="text-4xl leading-tight sm:text-5xl">See what matters. Leave the rest in the log.</h1>
+        <h1 className="text-4xl leading-tight sm:text-5xl">See what matters. Leave the rest in Tartarus.</h1>
         <p className="max-w-xl text-lg text-muted-foreground">
           Focus Assistant reads Gmail only when you start a scan. It labels each message high, medium, or low, explains
           why, and learns from a one-tap correction.
@@ -55,8 +55,8 @@ function Welcome() {
         <h2 className="text-2xl">Before the first scan</h2>
         <ul className="mt-4 flex flex-col gap-3 text-sm leading-6 text-muted-foreground">
           <li>We access the Gmail messages you ask us to scan: sender, subject, and a short preview. We do not ask for your mail password.</li>
-          <li>Filtered items are logged, not deleted. Nothing is removed from Gmail.</li>
-          <li>You can review and correct any log item. A correction updates your preferences for the next scan.</li>
+          <li>Filtered items go to Tartarus, not the trash. Nothing is removed from Gmail.</li>
+          <li>You can review and correct any Tartarus item. A correction updates your preferences for the next scan.</li>
           <li>You can disconnect Gmail or delete stored Focus Assistant data from Settings at any time.</li>
         </ul>
         <div className="mt-6 flex flex-col gap-2">

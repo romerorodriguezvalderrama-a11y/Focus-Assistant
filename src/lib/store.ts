@@ -12,7 +12,7 @@ import {
 } from "./log-check";
 import { PLAN_LIMITS, isPlanId, logCheckQuotaLabel, retentionLabel } from "./plans";
 import { interpretChat } from "./preferences-chat";
-import { inQuietHours, isValidTimeZone, retentionStart, zonedParts } from "./time";
+import { inQuietHours, isValidTimeZone, retentionStart, weekBounds, zonedParts } from "./time";
 import type {
   AppState,
   ChatMessage,
@@ -69,7 +69,9 @@ export async function getState(viewer: Viewer): Promise<AppState> {
     parts.day,
     limits.scansPerDay,
     limits.chatsPerDay,
-    limits.logChecksPerDay,
+    limits.logChecksLimit,
+    limits.logCheckWindow,
+    parts.weekday,
   );
   const sources = await listSources(viewer.ownerKey);
   const preferences = await listPreferences(viewer.ownerKey);
@@ -84,7 +86,7 @@ export async function getState(viewer: Viewer): Promise<AppState> {
   else if (weekendBlocked) {
     scanBlockedReason =
       parts.weekday === 6
-        ? "Plus keeps a work-week log. Saturday clears it, and scans resume Monday."
+        ? "Plus keeps a work-week Tartarus. Saturday clears it, and scans resume Monday."
         : "Plus has no usage on Sunday. Scans resume Monday.";
   } else if (usage.scansRemaining <= 0) {
     scanBlockedReason = `You have used today’s ${limits.scansPerDay} scans on ${limits.name}.`;
@@ -97,7 +99,7 @@ export async function getState(viewer: Viewer): Promise<AppState> {
           title: plan === "plus" && parts.hour >= 16 ? "End of day" : "Today’s focus",
           body:
             high.length === 0
-              ? "No high-priority mail in the current log. Run a scan when you want a fresh pass."
+              ? "No high-priority mail in the current Tartarus. Run a scan when you want a fresh pass."
               : `${high.length} item${high.length === 1 ? "" : "s"} look worth your attention.`,
           highCount: high.length,
         }
@@ -131,13 +133,13 @@ export async function getState(viewer: Viewer): Promise<AppState> {
       inQuietHours: quiet,
       logClearedNote:
         plan === "plus" && (parts.weekday === 0 || parts.weekday === 6)
-          ? "The Plus work-week log clears on Saturday and stays clear on Sunday."
+          ? "Plus Tartarus clears on Saturday and stays clear on Sunday."
           : plan === "free"
-            ? "The Free log keeps today only."
+            ? "Free Tartarus keeps today only."
             : plan === "premium"
-              ? "The Premium log keeps the current month."
+              ? "Premium Tartarus keeps the current month."
               : plan === "super"
-                ? "The Super log keeps about six months."
+                ? "Super Tartarus keeps about six months."
                 : null,
     },
     digest,
@@ -381,7 +383,7 @@ export async function correctLog(
     subject: string;
   }>("select id, from_email, subject from log_items where id = $1 and owner_key = $2", [itemId, viewer.ownerKey]);
   const item = rows[0];
-  if (!item) throw new Error("That log item is no longer available.");
+  if (!item) throw new Error("That Tartarus item is no longer available.");
 
   if (action === "important") {
     await sql(
@@ -409,23 +411,24 @@ export async function runLogCheck(viewer: Viewer, query: string): Promise<LogChe
   const profile = await ensureProfile(viewer);
   const plan = planOf(profile.plan);
   const limits = PLAN_LIMITS[plan];
-  const day = zonedParts(new Date(), profile.timezone).day;
+  const parts = zonedParts(new Date(), profile.timezone);
+  const day = parts.day;
   const usage = await readUsage(
     viewer.ownerKey,
     day,
     limits.scansPerDay,
     limits.chatsPerDay,
-    limits.logChecksPerDay,
+    limits.logChecksLimit,
+    limits.logCheckWindow,
+    parts.weekday,
   );
   if (!usage.logChecksUnlimited && (usage.logChecksRemaining ?? 0) <= 0) {
-    throw new Error(
-      `You have used today’s ${limits.logChecksPerDay} on-demand log checks on ${limits.name}. Automatic rules still run on the next scan.`,
-    );
+    throw new Error(logCheckLimitMessage(limits));
   }
   const text = clip(query, 180);
-  if (!text) throw new Error("Say what to look for in the log, such as a sender, topic, or low-priority mail.");
+  if (!text) throw new Error("Say what to look for in Tartarus, such as a sender, topic, or low-priority mail.");
   const log = await listLogForCheck(viewer.ownerKey);
-  if (log.length === 0) throw new Error("Run a scan first so there is a log to check.");
+  if (log.length === 0) throw new Error("Run a scan first so there is Tartarus history to check.");
 
   const parsed = await parseLogQuery(text);
   const matches = matchLogItems(log, parsed);
@@ -471,7 +474,7 @@ export async function promoteLogCheck(viewer: Viewer, checkId: string) {
     viewer.ownerKey,
   ]);
   const check = rows[0];
-  if (!check) throw new Error("That log check is no longer available.");
+  if (!check) throw new Error("That Tartarus check is no longer available.");
   const kind = check.watch_kind === "important_sender" ? "important_sender" : "important_topic";
   const value = clip(check.watch_value, 80);
   if (!value) throw new Error("There is nothing specific to watch from that check.");
@@ -485,13 +488,16 @@ export async function sendChat(viewer: Viewer, message: string) {
   const profile = await ensureProfile(viewer);
   const plan = planOf(profile.plan);
   const limits = PLAN_LIMITS[plan];
-  const day = zonedParts(new Date(), profile.timezone).day;
+  const parts = zonedParts(new Date(), profile.timezone);
+  const day = parts.day;
   const usage = await readUsage(
     viewer.ownerKey,
     day,
     limits.scansPerDay,
     limits.chatsPerDay,
-    limits.logChecksPerDay,
+    limits.logChecksLimit,
+    limits.logCheckWindow,
+    parts.weekday,
   );
   const text = clip(message, 1000);
   if (!text) throw new Error("Write a preference or a question first.");
@@ -502,10 +508,10 @@ export async function sendChat(viewer: Viewer, message: string) {
       await insertChat(
         viewer.ownerKey,
         "assistant",
-        `${check.summary} Open the log to review each match, or watch “${check.watchValue}” automatically from now on.`,
+        `${check.summary} Open Tartarus to review each match, or watch “${check.watchValue}” automatically from now on.`,
       );
     } catch (error) {
-      const reply = error instanceof Error ? error.message : "That log check did not finish.";
+      const reply = error instanceof Error ? error.message : "That Tartarus check did not finish.";
       await insertChat(viewer.ownerKey, "assistant", reply);
       throw error;
     }
@@ -588,7 +594,7 @@ export async function completeOnboarding(viewer: Viewer) {
     await insertChat(
       viewer.ownerKey,
       "assistant",
-      "Tell me what to mute or what should always reach you. Corrections on the log update these preferences too.",
+      "Tell me what to mute or what should always reach you. Corrections in Tartarus update these preferences too.",
     );
   }
 }
@@ -802,6 +808,8 @@ async function readUsage(
   scansLimit: number,
   chatsLimit: number,
   logChecksLimit: number | null,
+  logCheckWindow: "day" | "week" | "unlimited",
+  weekday: number,
 ) {
   const rows = await sql<{ scans: number; chats: number; log_checks: number }>(
     "select scans, chats, log_checks from usage_days where owner_key = $1 and day = $2",
@@ -809,8 +817,16 @@ async function readUsage(
   );
   const scans = rows[0]?.scans ?? 0;
   const chats = rows[0]?.chats ?? 0;
-  const logChecks = rows[0]?.log_checks ?? 0;
-  const unlimited = logChecksLimit === null;
+  const unlimited = logCheckWindow === "unlimited" || logChecksLimit === null;
+  let logChecks = rows[0]?.log_checks ?? 0;
+  if (logCheckWindow === "week") {
+    const bounds = weekBounds(day, weekday);
+    const weekly = await sql<{ n: string }>(
+      "select coalesce(sum(log_checks), 0)::text as n from usage_days where owner_key = $1 and day >= $2 and day <= $3",
+      [ownerKey, bounds.start, bounds.end],
+    );
+    logChecks = Number(weekly[0]?.n ?? 0);
+  }
   return {
     day,
     scans,
@@ -819,11 +835,19 @@ async function readUsage(
     scansLimit,
     chatsLimit,
     logChecksLimit,
+    logCheckWindow,
     scansRemaining: Math.max(0, scansLimit - scans),
     chatsRemaining: Math.max(0, chatsLimit - chats),
     logChecksRemaining: unlimited ? null : Math.max(0, (logChecksLimit ?? 0) - logChecks),
     logChecksUnlimited: unlimited,
   };
+}
+
+function logCheckLimitMessage(limits: (typeof PLAN_LIMITS)[keyof typeof PLAN_LIMITS]): string {
+  if (limits.logCheckWindow === "week") {
+    return `You have used this week’s ${limits.logChecksLimit} on-demand Tartarus checks on ${limits.name}. Automatic rules still run on the next scan.`;
+  }
+  return `You have used today’s ${limits.logChecksLimit} on-demand Tartarus checks on ${limits.name}. Automatic rules still run on the next scan.`;
 }
 
 async function bumpUsage(ownerKey: string, day: string, field: "scans" | "chats" | "log_checks") {

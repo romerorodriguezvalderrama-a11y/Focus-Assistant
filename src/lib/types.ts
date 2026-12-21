@@ -71,6 +71,7 @@ export type Usage = {
   scansLimit: number;
   chatsLimit: number;
   logChecksLimit: number | null;
+  logCheckWindow: "day" | "week" | "unlimited";
   scansRemaining: number;
   chatsRemaining: number;
   logChecksRemaining: number | null;

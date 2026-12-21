@@ -169,7 +169,7 @@ function SettingsScreen() {
       <section className="rounded-3xl bg-card p-5 ring-1 ring-foreground/10">
         <h2 className="text-2xl">Delete data</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          This removes sources, preferences, chat, usage, and the log from Focus Assistant. It does not delete mail in Gmail.
+          This removes sources, preferences, chat, usage, and Tartarus from Focus Assistant. It does not delete mail in Gmail.
         </p>
         <Button className="mt-4" variant="destructive" disabled={busy} onClick={() => run("/api/data")}>
           Delete my Focus Assistant data

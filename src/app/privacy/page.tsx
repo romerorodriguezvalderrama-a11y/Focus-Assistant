@@ -19,16 +19,16 @@ export default function PrivacyPage() {
           </p>
         </section>
         <section className="rounded-3xl bg-card p-5 ring-1 ring-foreground/10">
-          <h2 className="text-2xl">What is logged</h2>
+          <h2 className="text-2xl">What is kept in Tartarus</h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Filtered items are logged, not deleted. A low-priority label does not remove mail from Gmail and does not hide
-            the item from you. Free keeps the log for the current day. Plus keeps the work week and clears it on Saturday.
+            Filtered items are kept in Tartarus, not deleted. A low-priority label does not remove mail from Gmail and does not hide
+            the item from you. Free keeps Tartarus for the current day. Plus keeps the work week and clears it on Saturday.
           </p>
         </section>
         <section className="rounded-3xl bg-card p-5 ring-1 ring-foreground/10">
           <h2 className="text-2xl">Review and correction</h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Every log item can be marked important or muted. Corrections update your preference store immediately, and the
+            Every Tartarus item can be marked important or muted. Corrections update your preference store immediately, and the
             next scan uses them. You can also change preferences in chat.
           </p>
         </section>
@@ -36,7 +36,7 @@ export default function PrivacyPage() {
           <h2 className="text-2xl">Disconnect and delete</h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
             Settings can disconnect a source, which drops stored tokens for that account. Delete removes Focus Assistant
-            data for your signed-in viewer: sources, preferences, chat, usage, and the log. Mail in Gmail stays where it is.
+            data for your signed-in viewer: sources, preferences, chat, usage, and Tartarus. Mail in Gmail stays where it is.
           </p>
         </section>
         <div className="flex flex-wrap gap-2">
